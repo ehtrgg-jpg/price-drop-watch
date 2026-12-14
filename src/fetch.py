@@ -195,7 +195,7 @@ def main() -> int:
                 if i:
                     time.sleep(REQUEST_INTERVAL)
                 items, api_name = FETCHERS[source](g["id"], config)
-            if api_name and api_name != g["name"]:
+            if api_name and api_name != g["name"] and g["id"] not in (0, 1):  # 0/1 は総合（APIは「Shopping」と返す）
                 # config のジャンルIDが想定と違うカテゴリを指している。表示名はAPIの値を優先する
                 print(f"note {g['id']}: config「{g['name']}」/ API「{api_name}」")
                 genre_names[g["id"]] = api_name
