@@ -424,6 +424,12 @@ def main() -> int:
         encoding="utf-8")
     (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
     (SITE / ".nojekyll").write_text("", encoding="utf-8")
+    # 所有権の確認ファイルなど、そのまま公開するもの（Search Console 等。削除しない）
+    static = ROOT / "static"
+    if static.is_dir():
+        for f in static.iterdir():
+            if f.is_file():
+                shutil.copy2(f, SITE / f.name)
 
     print(f"built {len(pages)} pages from {len(snaps)} snapshot(s): "
           f"{len(drops)} drops, {len(movers)} movers, {len(newcomers)} new")

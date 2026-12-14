@@ -10,6 +10,7 @@ on:
       - "data/snapshots/**"
       - "src/**"
       - "config.json"
+      - "static/**"
   workflow_dispatch:
 
 permissions:
