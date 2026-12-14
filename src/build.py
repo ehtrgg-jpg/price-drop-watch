@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SNAP_DIR = ROOT / "data" / "snapshots"
 SITE = ROOT / "site"
+INDEX_MIN_DAYS = 7  # 価格が動いていない商品ページは、この日数の記録が溜まるまで noindex
 
 CSS = """
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1c1f24;--muted:#6b7280;--line:#e5e7eb;--accent:#c81e3a;--up:#0a7d4b}
@@ -94,6 +95,8 @@ def analyze(snaps: list[dict]) -> dict[str, list[dict]]:
         gid: {it["code"]: it["rank"] for it in items}
         for gid, items in (past[-1]["genres"].items() if past else [])
     }
+    # 前日に取得した深さ（何位まで取ったか）。それより下の順位は「前日は圏外」と言えない
+    prev_depth = {gid: max(r.values(), default=0) for gid, r in prev_rank.items()}
 
     out: dict[str, list[dict]] = {}
     for gid, items in today["genres"].items():
@@ -109,7 +112,8 @@ def analyze(snaps: list[dict]) -> dict[str, list[dict]]:
             row["is_low"] = row["days"] >= 3 and it["price"] < min_price[code]
             pr = prev_rank.get(gid, {}).get(code)
             row["rank_up"] = pr - it["rank"] if pr else 0
-            row["is_new"] = bool(past) and gid in prev_rank and pr is None
+            row["is_new"] = (bool(past) and gid in prev_rank and pr is None
+                             and it["rank"] <= prev_depth.get(gid, 0))
             rows.append(row)
         out[gid] = rows
     return out
@@ -299,7 +303,8 @@ def section(title: str, lead: str, items: list[dict], empty: str, show_rank: boo
     return f'<h2>{escape(title)}</h2><p class="lead">{escape(lead)}</p>{body}'
 
 
-def page(config: dict, snap: dict, path: str, title: str, description: str, body: str, active: str) -> str:
+def page(config: dict, snap: dict, path: str, title: str, description: str, body: str, active: str,
+         noindex: bool = False) -> str:
     links = ['<a href="{}"{}>値下げ・急上昇</a>'.format("index.html", ' class="on"' if active == "index" else "")]
     for gid, name in CTX["names"].items():
         if gid in snap["genres"]:
@@ -318,7 +323,7 @@ def page(config: dict, snap: dict, path: str, title: str, description: str, body
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(description)}">
-<link rel="canonical" href="{escape(config["base_url"].rstrip("/"))}/{path}">
+<link rel="canonical" href="{escape(config["base_url"].rstrip("/"))}/{path}">{'<meta name="robots" content="noindex,follow">' if noindex else ''}
 <link rel="stylesheet" href="style.css">{ads}
 </head><body>
 <header><h1><a href="index.html">{escape(config["site_name"])}</a></h1>
@@ -410,12 +415,15 @@ def main() -> int:
         fname = item_filename(code)
         short = h["info"]["name"][:40]
         prices = [o["price"] for o in h["obs"].values()]
+        # 検索に出すのは中身のある商品ページだけ（価格が動いた、または7日以上の記録がある）
+        thin = len(set(prices)) < 2 and len(prices) < INDEX_MIN_DAYS
         (SITE / fname).write_text(page(
             config, snap, fname,
             f'{short} の価格推移｜{config["site_name"]}',
             f'{short} の価格推移。観測{len(prices)}日間の最安は{yen(min(prices))}、最高は{yen(max(prices))}。',
-            item_page_body(h, snap["date"], names), ""), encoding="utf-8")
-        pages.append(fname)
+            item_page_body(h, snap["date"], names), "", noindex=thin), encoding="utf-8")
+        if not thin:
+            pages.append(fname)
 
     base = config["base_url"].rstrip("/")
     urls = "".join(f"<url><loc>{base}/{p}</loc><lastmod>{snap['date']}</lastmod></url>" for p in pages)
