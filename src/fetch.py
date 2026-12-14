@@ -28,7 +28,7 @@ YAHOO_URL = "https://shopping.yahooapis.jp/ShoppingWebService/V1/highRatingTrend
 RAKUTEN_LEGACY_URL = "https://app.rakuten.co.jp/services/api/IchibaItem/Ranking/20220601"
 RAKUTEN_NEW_URL = "https://openapi.rakuten.co.jp/ichibaranking/api/IchibaItem/Ranking/20220601"
 REQUEST_INTERVAL = 1.2  # 秒。両モールともレート制限は1リクエスト/秒
-TOP_N = 30
+TOP_N = 100  # Yahoo!のAPIは1回で最大100件
 
 REQUIRED_ENV = {"yahoo": "YAHOO_APP_ID", "rakuten": "RAKUTEN_APP_ID"}
 
