@@ -19,11 +19,17 @@
 ## 2. アーキテクチャ
 
 ```
-GitHub Actions (毎日 06:10 JST)
-  └─ src/fetch.py   ランキングAPI → data/snapshots/YYYY-MM-DD.json
+オーナーの PC（タスクスケジューラ「price-drop-watch daily」、毎日 06:10 JST）
+  └─ scripts/run_daily.ps1
+       └─ src/fetch.py   ランキングAPI → data/snapshots/YYYY-MM-DD.json
+       └─ data/ をコミットして push
+GitHub Actions（build-and-deploy、data/snapshots への push で起動）
   └─ src/build.py   スナップショット群 → site/ (静的HTML, sitemap.xml, robots.txt)
-  └─ data/ をコミット（履歴の蓄積）→ site/ を GitHub Pages へデプロイ
+  └─ site/ を GitHub Pages へデプロイ
 ```
+
+取得を PC で行う理由：Yahoo!のAPIは GitHub のサーバー（海外）からの要求を 403 で拒む（2026-12-14 に確認。日本の回線からは 200）。
+PC が消えていた日は、その日のスナップショットが抜けるだけ（`StartWhenAvailable` で次に起動したときに実行）。ログは `logs/`（コミットしない）。
 
 - 言語：Python 3.10+、**標準ライブラリのみ**（依存ゼロ＝壊れにくい）。
 - 状態はすべて `data/snapshots/*.json`（1日1ファイル）。DBなし。
@@ -62,7 +68,7 @@ python -m http.server 8000 --directory site      # ローカル確認
 
 | 名前 | 必須 | 内容 |
 |---|---|---|
-| `YAHOO_APP_ID` | ○ | Yahoo!デベロッパーネットワークの Client ID |
+| `YAHOO_APP_ID` | ○ | Yahoo!デベロッパーネットワークの Client ID（PC のユーザー環境変数。GitHub の Secrets にもあるが Actions では使わない） |
 | `YAHOO_VC_AFFILIATE_URL` | △ | バリューコマースの referral URL（`...referral?sid=...&pid=...&vc_url=` の形、URLエンコード前）。未設定なら通常リンク |
 | `RAKUTEN_APP_ID` / `RAKUTEN_AFFILIATE_ID` / `RAKUTEN_ACCESS_KEY` / `RAKUTEN_API_URL` | △ | `source` を `rakuten` にする場合のみ |
 
@@ -85,7 +91,7 @@ AmazonのトラッキングIDはリンクに含まれる公開情報なので `c
 
 ## 4. 要確認事項
 
-- Yahoo!のジャンルカテゴリID（`config.json`）は未検証。初回の本番取得で `fetch.py` が `note` を出したら、APIが返したカテゴリ名とIDを見て `config.json` を直す（表示名はAPIの値が自動で優先される）。
+- Yahoo!のジャンルカテゴリID（`config.json`）は 2026-12-14 にAPIの応答と照合済み（2505 家電、2502 スマホ・PC、2498 食品、2501 コスメ、2508 キッチン、2506 家具、2513 アウトドア）。
 - Yahoo!のランキングAPIの応答形式は、ドキュメントの項目定義から実装した。初回の本番取得で件数と中身を確認する。
 - Amazonアソシエイト：公開URLを管理画面の「Webサイト情報」に登録してから公開する。
 - LINEヤフー共通利用規約・Yahoo!デベロッパーネットワークのガイドラインのうち、取得データ（価格）の保存期間に関する条項。制限がある場合は `keep_days` を短くする。
@@ -96,7 +102,7 @@ AmazonのトラッキングIDはリンクに含まれる公開情報なので `c
 - [x] MVP：取得 → 差分 → 静的サイト → 定期実行
 - [x] 商品別の価格推移ページ（ロングテールSEO）
 - [x] Yahoo!ショッピング対応、Amazon検索リンク
-- [ ] `YAHOO_APP_ID` で初回の本番取得とPages公開（ワークフローは現在無効化中。Actionsタブで有効に戻す）
+- [ ] `YAHOO_APP_ID` で初回の本番取得とPages公開
 - [ ] バリューコマース申請 → `YAHOO_VC_AFFILIATE_URL` 設定
 - [ ] Search Console 登録、sitemap送信
 - [ ] 楽天の復旧後、2つ目のデータ源として併載

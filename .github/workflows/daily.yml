@@ -1,21 +1,28 @@
-name: daily-update
+name: build-and-deploy
 
+# Yahoo!のAPIは GitHub のサーバー（海外）からの取得を 403 で拒むため、
+# 取得はオーナーの PC（scripts/run_daily.ps1、タスクスケジューラで毎朝）で行う。
+# ここでは、PC が push したスナップショットからサイトを作って公開するだけ。
 on:
-  schedule:
-    - cron: "10 21 * * *"   # 毎日 06:10 JST
+  push:
+    branches: [main]
+    paths:
+      - "data/snapshots/**"
+      - "src/**"
+      - "config.json"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
 concurrency:
-  group: daily-update
+  group: pages
   cancel-in-progress: false
 
 jobs:
-  update:
+  deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -27,26 +34,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Fetch rankings
-        env:
-          YAHOO_APP_ID: ${{ secrets.YAHOO_APP_ID }}
-          YAHOO_VC_AFFILIATE_URL: ${{ secrets.YAHOO_VC_AFFILIATE_URL }}
-          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
-          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID }}
-          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
-          RAKUTEN_API_URL: ${{ vars.RAKUTEN_API_URL }}
-        run: python src/fetch.py
-
       - name: Build site
         run: python src/build.py
-
-      - name: Commit snapshot
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/snapshots
-          git diff --cached --quiet || git commit -m "data: snapshot $(TZ=Asia/Tokyo date +%F)"
-          git push
 
       - uses: actions/upload-pages-artifact@v3
         with:
