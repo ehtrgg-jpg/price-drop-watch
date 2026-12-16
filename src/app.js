@@ -141,14 +141,17 @@
           : '<span class="vd">登録時から変わらず</span>';
         var page = (now && now[1]) || f.pg;
         var esc = function (s) { var d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; };
+        var off = diff < 0 ? '<span class="badge d">−' + yen(-diff) + "</span>" : "";
         card.innerHTML =
           '<button class="fav" type="button" aria-pressed="true" aria-label="お気に入りから外す" data-code="' + esc(c) + '">' + STAR + "</button>" +
-          '<a class="main" href="' + esc(f.u) + '" target="_blank" rel="sponsored nofollow noopener">' +
-          '<span class="thumb">' + (f.i ? '<img src="' + esc(f.i) + '" alt="" loading="lazy">' : '<span class="noimg"></span>') + "</span>" +
-          '<span class="name">' + esc(f.n) + "</span>" +
-          '<span class="price"><b>' + (cur === null ? "—" : yen(cur)) + "</b>" + (diff ? "<s>" + yen(f.p) + "</s>" : "") + "</span>" +
-          '<span class="meta">登録時 ' + yen(f.p) + "（" + new Date(f.t).toLocaleDateString("ja-JP") + "）</span></a>" +
-          '<div class="foot">' + (page ? '<a href="' + esc(page) + '">' + status + "</a>" : status) + "</div>";
+          '<div class="media">' + (f.i ? '<img src="' + esc(f.i) + '" alt="" loading="lazy">' : '<span class="noimg"></span>') + "</div>" +
+          '<div class="body"><div class="badges">' + off + "</div>" +
+          '<h3 class="title"><a href="' + esc(f.u) + '" target="_blank" rel="sponsored nofollow noopener">' + esc(f.n) + "</a></h3>" +
+          '<div class="figs"><span class="price">' + (cur === null ? "—" : cur.toLocaleString("ja-JP") + "<small>円</small>") + "</span>" + (diff ? "<s>" + yen(f.p) + "</s>" : "") + "</div>" +
+          '<div class="shop">登録時 ' + yen(f.p) + "（" + new Date(f.t).toLocaleDateString("ja-JP") + "）</div>" +
+          '<div class="trend">' + status + "</div>" +
+          '<div class="actions">' + (page ? '<a class="btn p only" href="' + esc(page) + '">価格推移 →</a>'
+            : '<a class="btn p only" href="' + esc(f.u) + '" target="_blank" rel="sponsored nofollow noopener">商品ページを見る</a>') + "</div></div>";
         box.appendChild(card);
       });
       var upd = document.querySelector("[data-updated]");
@@ -158,6 +161,25 @@
   var STAR = (document.querySelector(".fav") || { innerHTML: "★" }).innerHTML;
   var starTpl = document.getElementById("star-tpl");
   if (starTpl) STAR = starTpl.innerHTML;
+
+  // 表示の切り替え（リスト／グリッド）。スマホはリストが標準。選んだ表示は端末に記憶する
+  var VKEY = "pdw-view";
+  function setView(v, keep) {
+    document.body.classList.toggle("list", v === "list");
+    $$("[data-view]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.view === v); });
+    if (keep) { try { localStorage.setItem(VKEY, v); } catch (e) {} }
+  }
+  var saved = null; try { saved = localStorage.getItem(VKEY); } catch (e) {}
+  setView(saved || (matchMedia("(max-width: 759px)").matches ? "list" : "grid"));
+  $$("[data-view]").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.view, true); }); });
+
+  // 固定ヘッダーの高さ（セクション見出しをその下に固定する）
+  var top = document.querySelector(".top");
+  function setTop() {
+    var sticky = top && getComputedStyle(top).position === "sticky";
+    document.documentElement.style.setProperty("--top", (sticky ? top.offsetHeight : 0) + "px");
+  }
+  setTop(); window.addEventListener("resize", setTop);
 
   sync(); favNotice(); window.renderFav();
   if (window.__applyTools && !tabs.length) window.__applyTools();
