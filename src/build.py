@@ -220,6 +220,171 @@ footer .fh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--fg
 footer p{margin:4px 0;max-width:72em}
 .credit{padding-bottom:36px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- v3（2026）：仕上げ ---- */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+main{overflow-x:clip}
+p,li{text-wrap:pretty}
+.hero{margin:24px 0 0}
+.eyebrow{margin:0 0 6px!important;font-size:12px!important;font-weight:600;color:var(--drop)!important;letter-spacing:.02em}
+.hero h1{font-size:24px;line-height:1.35;font-weight:700;letter-spacing:-.02em}
+@media(min-width:900px){.hero h1{font-size:34px}}
+.hero p{font-size:13px;line-height:1.7;max-width:46em;color:var(--fg2)}
+.kpis{display:flex;gap:0;margin:18px 0 0;border-radius:12px}
+.kpi{flex:1 1 0;min-width:0;padding:10px 12px;border-left:1px solid var(--line)}
+.kpi.main{flex:1.4 1 0}
+.kpi span{font-size:12px;color:var(--fg2)}
+.kpi b{font-size:20px;color:var(--fg)}.kpi b small{font-size:12px;font-weight:600;margin-left:2px;color:var(--muted)}
+.kpi.main b{color:var(--drop)}
+@media(max-width:560px){.kpis{grid-template-columns:none}.kpi:nth-child(n+3){border-top:0}.kpi:nth-child(3){border-left:1px solid var(--line)}
+ .kpi{padding:8px 10px}.kpi b{font-size:17px}.kpi:nth-child(4){display:none}}
+.mode{border-left:1px solid var(--line);background:var(--soft);border-color:var(--line);color:var(--fg2);border-radius:8px}
+.mode b{color:var(--fg)}
+.sh p{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
+.sh h2{font-size:15px}
+.badge,.rk{border-radius:8px}.prl{border-radius:6px}
+/* カード：1カード1リンク。主ボタンなし、副リンク1つ */
+.card{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s}
+@media(hover:hover){.card:hover{transform:translateY(-1px);border-color:var(--line);box-shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px -12px rgb(0 0 0/.14)}}
+.card:active{transform:scale(.99)}
+.body,.list .card>.body{min-width:0;flex:1 1 auto}
+.title{font-size:13.5px;line-height:1.5;height:auto;min-height:3em;line-clamp:2;word-break:normal;overflow-wrap:anywhere}
+.list .title{min-height:0}
+.price{font-size:22px}.list .price{font-size:20px}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;margin-top:auto}
+.hint{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--fg2)}
+.hint svg{width:14px;height:14px}
+.lk{position:relative;z-index:2;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;color:var(--fg);background:var(--card);white-space:nowrap}
+.lk svg{width:12px;height:12px;color:var(--muted)}
+.lk:hover{border-color:var(--fg2)}
+.fav{border:0;width:32px;height:32px;border-radius:999px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.list .fav{top:8px;right:8px}
+.list .media{width:88px;height:88px}
+@media(prefers-color-scheme:dark){.media{background:color-mix(in srgb,#fff 90%,var(--card))}.media img{border-radius:6px}.list .media img{padding:6px}}
+#new .nb{display:none}
+.badges:empty{display:none}
+/* 折りたたみ */
+.clip .grid>.card:nth-child(n+7){display:none}
+.more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.more .num{color:var(--muted);font-weight:500}.more svg{width:14px;height:14px;transform:rotate(90deg);color:var(--muted)}
+.more[hidden]{display:none}
+/* 商品ページ */
+.item h1{font-size:16px}
+.bigprice{margin:8px 0 0}.item .shop{margin:8px 0 0}
+@media(max-width:720px){.item .media{aspect-ratio:auto;width:min(220px,56vw);height:min(220px,56vw)}}
+.wait{font-size:13px;color:var(--fg2);background:var(--soft);border-radius:12px;padding:12px 14px;margin:0;max-width:680px}
+
+/* PC：値下げが少ない日は、見出しの右に値下げを並べる（空白を作らない） */
+@media(min-width:1100px){.lead-grid.few{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:start}
+ .lead-grid.few #drops{margin-top:24px}.lead-grid.few #drops .grid{grid-template-columns:minmax(0,1fr)}
+ .lead-grid.few #drops .card{flex-direction:row}.lead-grid.few #drops .media{width:180px;flex:none;aspect-ratio:1;border-radius:11px 0 0 11px}}
+@media(min-width:900px){nav.cats{flex-wrap:nowrap;overflow-x:auto;mask-image:linear-gradient(90deg,#000 92%,transparent)}}
+
+/* ---- v3.1 ---- */
+.actions{justify-content:flex-end;padding-top:6px}
+.lk{height:auto;padding:4px 0;border:0;background:none;color:var(--muted);font-weight:500}
+.lk:hover{color:var(--fg)}
+.sh{display:block;padding:12px 0 10px}
+.shr{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sh h2{display:flex;align-items:center;gap:7px;font-size:17px;font-weight:700}
+.sh .ic{width:auto;height:auto;background:none!important;border-radius:0}.sh .ic svg{width:16px;height:16px}
+.sh p{margin-top:2px;font-size:12.5px}
+.sh .n{margin-left:0}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center}
+.tools input[type=search]{grid-column:1/-1}
+@media(min-width:760px){.tools{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto}.tools input[type=search]{grid-column:auto}}
+.tools select{appearance:none;-webkit-appearance:none;text-overflow:ellipsis;white-space:nowrap;padding-right:32px;width:100%;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 10px center;background-size:16px}
+.tools label.chk{grid-column:auto}
+.findh{font-size:17px;font-weight:700;margin:36px 0 0;letter-spacing:-.01em}
+@media(prefers-color-scheme:dark){.media{background:#E6E7EA}.media img{filter:brightness(.9)}}
+@media(min-width:1100px){.lead-grid.few{align-items:center}}
+.card{container-type:inline-size}
+body:not(.list) .grid:not(.list) .body>:first-child{padding-right:36px}
+th{white-space:nowrap}td.ell{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:720px){.item .media{width:100%;max-width:300px;height:auto;aspect-ratio:1;margin-inline:auto}}
+.day1{margin-top:14px}
+
+/* ---- v3.2 ---- */
+.meta{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.meta .shop{min-width:0;flex:1 1 auto}
+.meta .lk{flex:none;padding:0}
+body:not(.list) .grid:not(.list) .media{aspect-ratio:4/3}
+body:not(.list) .grid:not(.list) .media img{padding:16px}
+body:not(.list) .grid:not(.list) .body>:first-child{padding-right:0}
+body:not(.list) .grid:not(.list) .title,body:not(.list) .grid:not(.list) .badges{padding-right:36px}
+.title{overflow:hidden;text-overflow:ellipsis}
+.modes{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:12px;color:var(--muted)}
+.modes i{width:6px;height:6px;border-radius:50%;background:var(--muted);flex:none}
+.eyebrow{color:var(--fg2)!important}.kpi.main b{color:var(--fg)}
+.crumb a{text-decoration:none}.crumb a:hover{text-decoration:underline}
+a.prl{text-decoration:none}
+.btns .btn.ico{width:44px;padding:0;flex:none}.btns .btn.ico svg{width:18px;height:18px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:720px){.btns .btn.s:not(.ico){flex:1 1 0}.item .media{margin-inline:0}}
+.tl{display:inline-flex;align-items:center;gap:3px;font-size:13px;color:var(--fg2);text-decoration:none}
+.tl svg{width:12px;height:12px;color:var(--muted)}.tl:hover{color:var(--fg)}
+.extbtns{gap:16px}
+.navwrap{position:relative}
+.navnext{display:none}
+@media(min-width:900px){.navnext{display:flex;position:absolute;right:0;top:0;width:32px;height:32px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg2);align-items:center;justify-content:center;cursor:pointer;padding:0}
+ .navnext svg{width:16px;height:16px}.navnext[hidden]{display:none}nav.cats{padding-right:40px}}
+body:not(.list) .grid:not(.list) .meta{flex-direction:column;align-items:stretch;gap:2px}
+body:not(.list) .grid:not(.list) .meta .lk{align-self:flex-end;margin-top:4px}
+
+/* ---- v3.3 ---- */
+.lk{font-size:11.5px;gap:2px}
+footer.wrap{margin-top:48px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+
+@media(min-width:1100px){.lead-grid.few{align-items:start}.lead-grid.few #drops{margin-top:24px}.lead-grid.few .hero{margin-top:24px}}
+.modes{align-items:flex-start}.modes i{margin-top:.55em}
+.badge.s{background:var(--soft);color:var(--fg)}
+@media(prefers-color-scheme:dark){.media{outline:1px solid rgb(255 255 255/.06);outline-offset:-1px}}
+@container (max-width:300px){.rvw{display:none}}
+.list .card .body{container-type:inline-size}
+@media(max-width:720px){.item .media{width:100%;max-width:none;height:auto;aspect-ratio:4/3}}
+.bigprice .price{font-size:32px;font-weight:700;letter-spacing:-.02em}.bigprice .price small{font-size:16px}
+
+/* ---- v3.4 ---- */
+.body{position:relative}
+.fav,.list .fav{top:0;right:0}
+body:not(.list) .grid:not(.list) .fav{top:-6px;right:-6px}
+@media(min-width:1100px){.lead-grid.few{padding-top:32px}}
+.lead-grid.few #drops .fav{top:0;right:0}
+body:not(.list) .grid:not(.list) .meta{flex-direction:row;align-items:baseline}
+body:not(.list) .grid:not(.list) .meta .lk{align-self:auto;margin-top:0}
+.meta .shop{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trend{display:flex;align-items:center;gap:8px}.trend .lk{margin-left:auto;flex:none}
+.lk{position:relative}.lk::after{content:"";position:absolute;inset:-12px -8px}
+.lk:hover{text-decoration:underline;text-underline-offset:3px}
+.prt{font-size:12px;color:var(--muted)}
+@media(max-width:560px){.prt{display:none}.hero .eyebrow{display:none}}
+.item h1{font-size:20px;font-weight:700;line-height:1.35;text-wrap:balance;margin-bottom:4px}
+.bigprice{margin-bottom:8px}
+@media(min-width:1100px){.lead-grid.few #drops .sh{padding-top:0}.lead-grid.few .hero{margin-top:0}.lead-grid.few #drops{margin-top:0}}
+
+/* ---- v3.5 ---- */
+.src{display:inline-block;font-size:10.5px;line-height:1.5;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:5px;vertical-align:1px}
+.meta,.trend{gap:12px}
+.lk{color:var(--fg2)}
+@media(hover:hover) and (pointer:fine){.tools input[type=search],.tools select{font-size:14px;height:38px}}
+@media(min-width:1100px){.lead-grid.few{align-items:stretch}.lead-grid.few .lead-l{display:flex;flex-direction:column}.lead-grid.few .modes{margin-top:auto}}
+body:not(.list) .grid:not(.list) .fav{top:6px;right:4px}
+@media(max-width:560px){.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(4){display:block}
+ .kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--line)}}
+
+/* ---- v3.6 ---- */
+@media(min-width:1100px){.lead-grid.few .kpis{margin-top:auto}.lead-grid.few .modes{margin-top:10px}}
+.figl{display:none}
+body:not(.list) .grid:not(.list) .figl{display:inline-flex;margin-left:auto;align-self:center}
+body:not(.list) .grid:not(.list) .meta .lk{display:none}
+.figs{display:flex;align-items:baseline;gap:8px}
+.src2{font-size:13px;color:var(--fg2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:560px){table td:nth-child(3),table th:nth-child(3){width:3.5em}}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.card:hover,.card:active{transform:none}}
 """
 
 APP_JS = (ROOT / "src" / "app.js").read_text(encoding="utf-8")
@@ -317,6 +482,12 @@ STAR = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.
         '6.8 19.6l1-5.8L3.6 9.7l5.8-.8z" fill="none" stroke="currentColor" stroke-width="1.8" '
         'stroke-linejoin="round"/></svg>')
 ICON = {
+    "share": ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" '
+              'stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>'),
+    "out": ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" '
+            'stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>'),
+    "chev": ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" '
+             'stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'),
     "drop": ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" '
              'stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l7 7 4-4 7 7"/><path d="M21 11v6h-6"/></svg>'),
     "surge": ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" '
@@ -358,7 +529,7 @@ def verdict(it: dict) -> tuple[str, str, str]:
     j = it.get("judge") or {}
     p, normal, days = it["price"], j.get("normal"), j.get("days", len(it.get("obs") or [1]))
     if j.get("drop"):
-        return (f"平常より−{j['pct']}%",
+        return ("30日の最安を更新",
                 f"過去30日の平常価格（中央値）{yen(normal)}より{yen(j['off'])}安く、30日の最安も更新しています。", "good")
     if normal is None:
         return (f"観測{days}日目", "まだ比べられる記録がありません。", "")
@@ -387,7 +558,7 @@ def card(it: dict, show_rank: bool = True) -> str:
     if it["rank_up"] >= 3:
         badges.append(f'<span class="badge s">▲{it["rank_up"]}位</span>')
     if it["is_new"]:
-        badges.append('<span class="badge s">NEW</span>')
+        badges.append('<span class="badge s nb">NEW</span>')
     if drop and it["judge"]["provisional"]:
         badges.append(f'<span class="badge o" title="記録が7日分たまるまでの暫定判定">暫定</span>')
     img = (f'<img src="{escape(it["image"])}" alt="" loading="lazy" decoding="async" width="300" height="300">'
@@ -395,21 +566,24 @@ def card(it: dict, show_rank: bool = True) -> str:
     rk = f'<span class="rk">{it["rank"]}</span>' if show_rank else ""
     was = f'<span class="was">平常 <s>{yen(it["was"])}</s></span>' if drop else ""
     save = f'<span class="save">−{yen(off_yen)}</span>' if drop else ""
-    review = (f' · <span class="rv">★{it["review_avg"]}</span>（{it["review_count"]:,}）'
+    review = (f'<span class="rvw"> · <span class="rv">★{it["review_avg"]}</span>（{it["review_count"]:,}）</span>'
               if it.get("review_count") else "")
     label, _, kind = verdict(it)
     amz = amazon_url(it)
     mall = CTX["source"]["mall"].replace("ショッピング", "")
-    if it.get("page"):
-        primary = f'<a class="btn p" href="{it["page"]}">価格推移 →</a>'
-    else:
-        primary = (f'<a class="btn p" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
-                   f'{escape(mall)}で見る</a>')
-    second = (f'<a class="btn s" href="{escape(amz)}" target="_blank" rel="sponsored nofollow noopener">Amazon</a>'
-              if amz else (f'<a class="btn s" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
-                           f'{escape(mall)}</a>' if it.get("page") else ""))
-    if not second:
-        primary = primary.replace('class="btn p"', 'class="btn p only"')
+    ext = ' target="_blank" rel="sponsored nofollow noopener"'
+    # カード全体のタップ先：推移ページがあればそこ、なければ商品ページ（外部）
+    main_href, main_attr = (it["page"], "") if it.get("page") else (it["url"], ext)
+    links = []
+    if amz:
+        links.append(f'<a class="lk" href="{escape(amz)}"{ext} aria-label="Amazonで探す" title="Amazonで探す">Amazon{ICON["out"]}</a>')
+    elif it.get("page"):
+        links.append(f'<a class="lk" href="{escape(it["url"])}"{ext} aria-label="{escape(mall)}で見る" title="{escape(mall)}で見る">{escape(mall)}{ICON["out"]}</a>')
+    hint = "価格推移" if it.get("page") else f"{mall}で見る"
+    prices = it.get("obs") or []
+    show_trend = len(set(prices)) > 1 or kind in ("good", "bad") or (it.get("normal") and it.get("days", 0) >= truedrop.MIN_DAYS)
+    trend = (f'<div class="trend">{sparkline(prices)}<span class="vd {kind}">{escape(label)}</span>@@LINKS@@</div>'
+             if show_trend else "")
     attrs = (f'data-code="{escape(it["code"])}" data-drop="{drop}" data-off="{off_yen}" data-rank="{it["rank"]}" '
              f'data-up="{it["rank_up"]}" data-price="{it["price"]}" data-rev="{it.get("review_count") or 0}" '
              f'data-g="{escape(it.get("g", ""))}" data-q="{escape((it["name"] + " " + it["shop"]).lower())}"')
@@ -417,16 +591,17 @@ def card(it: dict, show_rank: bool = True) -> str:
            f'data-code="{escape(it["code"])}" data-name="{escape(it["name"][:80])}" data-img="{escape(it["image"])}" '
            f'data-url="{escape(it["url"])}" data-page="{escape(it.get("page") or "")}" data-price="{it["price"]}">'
            f'{STAR}</button>')
+    srcb = ("" if "件の出品から最安" in it["shop"] else f'<span class="src">{escape(CTX["source"]["mall"].replace("ショッピング", ""))}</span>')
     return (
-        f'<article class="card" {attrs}>{fav}'
+        f'<article class="card" {attrs}>'
         f'<div class="media">{img}{rk}</div>'
-        f'<div class="body"><div class="badges">{"".join(badges)}</div>'
-        f'<h3 class="title"><a href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
-        f'{escape(it["name"])}</a></h3>'
-        f'<div class="figs"><span class="price">{num_yen(it["price"])}</span>{save}</div>{was}'
-        f'<div class="shop">{escape(it["shop"])}{review}</div>'
-        f'<div class="trend">{sparkline(it.get("obs") or [])}<span class="vd {kind}">{escape(label)}</span></div>'
-        f'<div class="actions">{primary}{second}</div></div></article>'
+        f'<div class="body">{fav}<div class="badges">{"".join(badges)}</div>'
+        f'<h3 class="title"><a href="{escape(main_href)}"{main_attr}>{escape(it["name"])}</a></h3>'
+        f'<div class="figs"><span class="price">{num_yen(it["price"])}</span>{save}'
+        f'{"" if trend or not links else "<span class=figl>" + "".join(links) + "</span>"}</div>{was}'
+        + (f'<div class="meta"><span class="shop">{srcb}{escape(it["shop"])}{review}</span></div>{trend.replace("@@LINKS@@", "".join(links))}'
+           if trend else f'<div class="meta"><span class="shop">{srcb}{escape(it["shop"])}{review}</span>{"".join(links)}</div>') +
+        f'</div></article>'
     )
 
 
@@ -512,14 +687,15 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
            if it["image"] else '<span class="noimg"></span>')
     row = dict(it_today or it, obs=prices)
     label, expl, kind = verdict(row)
+    row_has_verdict = bool(kind) or bool((it_today or {}).get("normal"))
     drop = it_today["drop_pct"] if current and it_today else 0
     was = f'<span class="was">平常 <s>{yen(it_today["was"])}</s></span>' if drop else ""
     save = f'<span class="save">−{yen(it_today["off"])}（−{drop}%）</span>' if drop else ""
     ext_it = dict(it, jan=(it_today or {}).get("jan") or it.get("jan", ""))
     ext = (f'<div class="ext"><p>ほかのサイトの価格推移で確かめる{"（JANコードで検索）" if ext_it["jan"] else "（商品名で検索）"}</p>'
-           f'<div class="extbtns"><a class="btn s" href="{escape(kakaku_url(ext_it))}" target="_blank" rel="nofollow noopener">'
-           f'価格.com</a><a class="btn s" href="{escape(keepa_url(ext_it))}" target="_blank" rel="nofollow noopener">'
-           f'Keepa（Amazonの推移）</a></div></div>')
+           f'<div class="extbtns"><a class="tl" href="{escape(kakaku_url(ext_it))}" target="_blank" rel="nofollow noopener">'
+           f'価格.com{ICON["out"]}</a><a class="tl" href="{escape(keepa_url(ext_it))}" target="_blank" rel="nofollow noopener">'
+           f'Keepa（Amazonの推移）{ICON["out"]}</a></div></div>')
     normal = (it_today or {}).get("normal")
     stats = [
         ("平常価格（30日の中央値）", yen(normal) if normal else "記録待ち"),
@@ -534,7 +710,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
     amz = amazon_url(it)
     amz = (f'<a class="btn s" href="{escape(amz)}" target="_blank" rel="sponsored nofollow noopener">Amazonで探す</a>'
            if amz else "")
-    watch_src = (f'<p class="lead">いま最安の出品：{escape(it.get("listing", ""))}</p>' if is_watch else "")
+    watch_src = (f'<p class="lead src2">いま最安の出品：{escape(it.get("listing", ""))}</p>' if is_watch else "")
     note = "" if current else (
         f'<p class="empty">この商品は現在ランキング圏外です。表示は {h["last_date"]} 時点の情報です。</p>')
     rows = []
@@ -545,9 +721,9 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
                   else f"+{diff:,}円" if diff > 0 else "—")
         ranks = (h["obs"][d].get("shop", "") if is_watch
                  else "、".join(f"{names.get(g, g)} {r}位" for g, r in h["obs"][d]["ranks"].items()))
-        rows.append(f'<tr><td class="num">{d}</td><td class="num r">{yen(p)}</td>'
-                    f'<td class="num r">{diff_s}</td><td>{escape(ranks)}</td></tr>')
-    fav = f'<button class="btn s" type="button" data-favbtn>{STAR}<span>お気に入り</span></button>'
+        rows.append(f'<tr><td class="num">{int(d[5:7])}/{int(d[8:10])}</td><td class="num r">{yen(p)}</td>'
+                    f'<td class="num r">{diff_s}</td><td class="ell">{escape(ranks)}</td></tr>')
+    fav = f'<button class="btn s ico" type="button" data-favbtn aria-label="お気に入り">{STAR}<span class="vh">お気に入り</span></button>'
     favdata = (f'<button class="fav" hidden type="button" aria-pressed="false" data-code="{escape(it["code"])}" '
                f'data-name="{escape(it["name"][:80])}" data-img="{escape(it["image"])}" data-url="{escape(it["url"])}" '
                f'data-page="{item_filename(it["code"])}" data-price="{prices[-1]}"></button>')
@@ -564,18 +740,21 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
                f'<div class="grid">{"".join(card(r, False) for r in related)}</div>')
     return (
         f'{crumb}<div class="item"><div class="media">{img}</div><div>'
-        f'<h1>{escape(it["name"])}</h1><p class="shop">{escape(it["shop"])}</p>{watch_src}{note}'
+        f'<h1>{escape(it["name"])}</h1>'
         f'<div class="bigprice"><span class="price">{num_yen(prices[-1])}</span>{was}{save}</div>'
-        f'<div class="verdict {kind}"><b>{escape(label)}</b>{escape(expl)}</div>'
-        f'<div class="stats">{"".join(f"<div class=stat><b>{v}</b><span>{escape(k)}</span></div>" for k, v in stats)}</div>'
+        f'<p class="shop">{escape(it["shop"])}</p>{watch_src}{note}'
+        + (f'<div class="verdict {kind}"><b>{escape(label)}</b>{escape(expl)}</div>' if row_has_verdict else "")
+        + (f'<div class="stats">{"".join(f"<div class=stat><b>{v}</b><span>{escape(k)}</span></div>" for k, v in stats)}</div>'
+           if len(obs) >= 2 else
+           f'<p class="wait day1"><b>観測{len(obs)}日目</b> 平常価格・最安・最高は、2日目から表示します。</p>') +
         f'<div class="btns"><a class="btn p" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
         f'{CTX["source"]["mall"]}で最新価格を見る</a>{amz}{fav}'
-        f'<button class="btn s" type="button" data-share>共有</button>{favdata}</div>{ext}</div></div>'
-        f'<h2 class="sec">価格の推移</h2><p class="lead">'
-        + ("Yahoo!ショッピング全体での、新品・在庫ありの最安値（毎朝1回）。訳あり・保証開始済み・中古などは除いています。"
-           if is_watch else "ランキング入りした日に観測した価格（1日1回）。圏外の日は観測していません。") + '</p>'
-        f'{price_chart(obs)}'
-        f'<h2 class="sec">観測記録</h2><p class="lead">新しい順</p>'
+        f'<button class="btn s ico" type="button" data-share aria-label="共有">{ICON["share"]}</button>{favdata}</div>{ext}</div></div>'
+        + ((f'<h2 class="sec">価格の推移</h2><p class="lead">'
+            + ("Yahoo!ショッピング全体での、新品・在庫ありの最安値（毎朝1回）。訳あり・保証開始済み・中古などは除いています。"
+               if is_watch else "ランキング入りした日に観測した価格（1日1回）。圏外の日は観測していません。") + '</p>'
+            + price_chart(obs)) if len(obs) >= 2 else "") +
+        f'<h2 class="sec">観測記録</h2>{"<p class=lead>新しい順</p>" if len(obs) >= 2 else ""}'
         f'<div class="tbl"><table><thead><tr><th>日付</th><th class="r">価格</th><th class="r">前回比</th><th>{"最安のお店" if is_watch else "順位"}</th></tr></thead>'
         f'<tbody>{"".join(rows)}</tbody></table></div>{rel}{CHART_JS}{FAVBTN_JS}'
     )
@@ -597,19 +776,22 @@ def grid(items: list[dict], show_rank: bool, empty: str) -> str:
 
 
 def section(title: str, lead: str, items: list[dict], empty: str, show_rank: bool = True,
-            sid: str = "", kind: str = "", icon: str = "") -> str:
-    attrs = f' id="{sid}"' if sid else ""
+            sid: str = "", kind: str = "", icon: str = "", limit: int = 0) -> str:
+    clip = limit and len(items) > limit
+    attrs = (f' id="{sid}"' if sid else "") + (' class="clip"' if clip else "")
+    more = (f'<button class="more" type="button" data-more>すべて表示<span class="num">{len(items)}件</span>'
+            f'{ICON["chev"]}</button>' if clip else "")
     ic = f'<span class="ic">{ICON[icon]}</span>' if icon else ""
-    return (f'<section{attrs}><div class="sh {kind}">{ic}<div><h2>{escape(title)}</h2>'
-            f'<p>{escape(lead)}</p></div><span class="n num">{len(items)}件</span></div>'
-            f'{grid(items, show_rank, empty)}</section>')
+    return (f'<section{attrs}><div class="sh {kind}"><div class="shr"><h2>{ic}{escape(title)}</h2>'
+            f'<span class="n num">{len(items)}件</span></div><p>{escape(lead)}</p></div>'
+            f'{grid(items, show_rank, empty)}{more}</section>')
 
 
 def tools(sorts: list[tuple[str, str]], genres: list[tuple[str, str]] | None = None, drop_toggle: bool = False) -> str:
     opts = "".join(f'<option value="{v}">{escape(t)}</option>' for v, t in sorts)
     g = ""
     if genres:
-        g = ('<select name="g" aria-label="ジャンルで絞り込む"><option value="">すべてのジャンル</option>'
+        g = ('<select name="g" aria-label="ジャンルで絞り込む"><option value="">全ジャンル</option>'
              + "".join(f'<option value="{escape(v)}">{escape(t)}</option>' for v, t in genres) + "</select>")
     d = ('<label class="chk"><input type="checkbox" name="drop">値下げのみ</label>' if drop_toggle else "")
     seg = ('<div class="seg" role="group" aria-label="表示の切り替え">'
@@ -680,14 +862,14 @@ def page(config: dict, snap: dict, path: str, title: str, description: str, body
 </head><body>
 <header class="top"><div class="wrap">
 <div class="bar"><a class="logo" href="index.html">{LOGO}<span>{escape(config["site_name"])}</span></a>
-<div class="hdr-meta">{status}<span class="prl" title="当サイトはアフィリエイト広告を利用しています">PR</span>
+<div class="hdr-meta">{status}<a class="prl" href="#pr" title="当サイトはアフィリエイト広告を利用しています">PR</a><span class="prt">アフィリエイト広告を含みます</span>
 <a class="favlink" href="favorites.html" aria-label="お気に入り">{STAR}<span class="num" data-favcount>0</span></a></div></div>
-<nav class="cats" aria-label="ジャンル">{"".join(links)}</nav></div></header>
+<div class="navwrap"><nav class="cats" aria-label="ジャンル">{"".join(links)}</nav><button class="navnext" type="button" aria-label="ほかのジャンルを表示" hidden>{ICON["chev"]}</button></div></div></header>
 <main class="wrap">
-<p class="substatus">{status}<span>PR・アフィリエイト広告を含みます</span></p>
+<p class="substatus">{status}<span>毎朝6時更新 ・ 広告を含みます</span></p>
 {sample}{body}</main>
 <footer class="wrap">
-<div class="fh"><span class="prl">PR</span>当サイトはアフィリエイト広告を利用しています</div>
+<div class="fh" id="pr"><span class="prl">PR</span>当サイトはアフィリエイト広告を利用しています</div>
 <p>価格・順位は {escape(snap["fetched_at"])}（日本時間）の取得時点のものです。最新の価格・在庫・送料は必ずリンク先でご確認ください。</p>
 <p>「値下げ」「最安」は当サイトが毎日1回、同じショップの同じ商品を観測した範囲での比較であり、実際の最安値を保証するものではありません。</p>
 <p>{CTX["source"]["disclaimer"]}商品リンクにはアフィリエイトリンクを含みます。</p>
@@ -727,7 +909,7 @@ def build_watch(keep: int) -> tuple[list[dict], dict[str, dict]]:
         obs = (whist["items"].get(it["code"]) or {}).get("obs", [])
         j = truedrop.judge(obs, day, it["price"], prov)
         page_name = f'watch-{it["jan"]}.html'
-        row = dict(it, name=it["label"], listing=it["name"], shop=f'最安：{it["shop"]}（{it["offers"]}件の出品を比較）',
+        row = dict(it, name=it["label"], listing=it["name"], shop=f'{it["offers"]}件の出品から最安',
                    judge=j, normal=j["normal"], was=j["normal"] if j["drop"] else None,
                    drop_pct=j["pct"] if j["drop"] else 0, off=j["off"] if j["drop"] else 0, days=j["days"],
                    is_low=j["new_low"], rank_up=0, is_new=False, review_count=0, g="", page=page_name,
@@ -802,35 +984,38 @@ def main() -> int:
                     if g in names else 999)
     max_drop = max((i["drop_pct"] for i in drops), default=0)
     kpis = (f'<div class="kpis">'
-            f'<a class="kpi" href="#drops"><span>本日の値下げ</span><b class="d num">{len(drops)}</b></a>'
-            f'<a class="kpi" href="#drops"><span>最大の値下げ率</span><b class="d num">{f"−{max_drop}%" if max_drop else "—"}</b></a>'
-            f'<a class="kpi" href="#movers"><span>順位が急上昇</span><b class="s num">{len(movers)}</b></a>'
-            f'<div class="kpi"><span>毎朝チェックする商品</span><b class="num">{len(unique):,}</b></div></div>')
+            f'<a class="kpi main" href="#drops"><span>本日の値下げ</span><b class="d num">{len(drops)}<small>件</small></b></a>'
+            f'<a class="kpi" href="#drops"><span>最大</span><b class="num">{f"−{max_drop}%" if max_drop else "—"}</b></a>'
+            f'<a class="kpi" href="#watch"><span>定番品</span><b class="num">{len(wrows)}<small>品</small></b></a>'
+            f'<div class="kpi"><span>毎朝チェック</span><b class="num">{len(unique) + len(wrows):,}<small>品</small></b></div></div>')
     notice = f'<a class="notice" href="favorites.html" data-favnotice hidden>{ICON["bell"]}<span></span></a>'
     mode_note = ""
     if provisional:
-        mode_note = (f'<p class="mode"><b>暫定モード</b>記録は{days_logged}日分です。{truedrop.MIN_DAYS}日分たまるまで'
-                     f'（あと{truedrop.MIN_DAYS - days_logged}日）は、観測{truedrop.PROVISIONAL_MIN_DAYS}日以上の商品だけで仮に判定しています。</p>')
+        mode_note = (f'<p class="modes"><i aria-hidden="true"></i>暫定判定：記録がまだ{days_logged}日分のため、仮の基準で選んでいます'
+                     f'（通常の判定まであと{truedrop.MIN_DAYS - days_logged}日）</p>')
     body = "".join([
-        f'<div class="hero"><h1>人気ランキングの値下げを、毎朝チェック</h1>'
-        f'<p>{escape(CTX["source"]["mall"])}の人気ランキングから、<b>過去30日の平常価格より本当に安くなった商品だけ</b>を自動で選んでいます。'
-        f'いったん値上げしてから下げた「見せかけの値下げ」は載せません。</p></div>',
-        kpis, notice,
-        tools([("i", "おすすめ順"), ("drop", "値下げ率が大きい順"), ("off", "値下げ額が大きい順"),
-               ("rank", "順位順"), ("cheap", "価格が安い順"), ("rev", "レビュー件数が多い順")],
-              [(g, names.get(g, g)) for g in used_g]),
-        mode_note,
+        f'<div class="lead-grid{" few" if 0 < len(drops) <= 2 else ""}"><div class="lead-l">'
+        f'<div class="hero"><p class="eyebrow">{escape(CTX["source"]["mall"])} ・ 毎朝6時に更新</p>'
+        f'<h1>本当に安くなった商品だけを、毎朝。</h1>'
+        f'<p>人気ランキングと定番品の価格を毎日記録し、<b>過去30日の平常価格より安くなった商品だけ</b>を選んでいます。'
+        f'値上げしてから下げた「見せかけの値下げ」は載せません。</p></div>',
+        kpis, notice, mode_note, '</div><div class="lead-r">',
         section("本日の値下げ", "平常価格（過去30日の中央値）より3%以上・100円以上安く、30日の最安も更新した商品",
                 drops, wait or ("記録を集めています。本当の値下げと言える商品は、まだ見つかっていません。" if provisional
                                 else "本日は、条件を満たす値下げはありませんでした。"), show_rank=False,
                 sid="drops", kind="d", icon="drop"),
+        '</div></div>',
         (section("定番品の最安値", "Apple製品やゲーム機など、ランキングに入らない定番品の、Yahoo!ショッピング全体での新品の最安値",
                  wrows, "", show_rank=False, sid="watch", icon="grid") if wrows else ""),
+        '<h2 class="findh">ランキングから探す</h2>',
+        tools([("i", "おすすめ順"), ("drop", "値下げ率が大きい順"), ("off", "値下げ額が大きい順"),
+               ("rank", "順位順"), ("cheap", "価格が安い順"), ("rev", "レビュー件数が多い順")],
+              [(g, names.get(g, g)) for g in used_g]),
         section("順位が急上昇", "前日から5位以上ランクアップした商品",
                 movers, wait or "本日は急上昇した商品がありません。", show_rank=False,
-                sid="movers", kind="s", icon="surge"),
+                sid="movers", kind="s", icon="surge", limit=6),
         section("新着ランクイン", "前日は圏外で、本日ランキングに入った商品",
-                newcomers, wait or "本日の新着ランクインはありません。", show_rank=False, sid="new", icon="new"),
+                newcomers, wait or "本日の新着ランクインはありません。", show_rank=False, sid="new", icon="new", limit=6),
         HOWTO,
     ])
     pages = ["index.html"]

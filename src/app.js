@@ -146,12 +146,12 @@
           '<button class="fav" type="button" aria-pressed="true" aria-label="お気に入りから外す" data-code="' + esc(c) + '">' + STAR + "</button>" +
           '<div class="media">' + (f.i ? '<img src="' + esc(f.i) + '" alt="" loading="lazy">' : '<span class="noimg"></span>') + "</div>" +
           '<div class="body"><div class="badges">' + off + "</div>" +
-          '<h3 class="title"><a href="' + esc(f.u) + '" target="_blank" rel="sponsored nofollow noopener">' + esc(f.n) + "</a></h3>" +
+          '<h3 class="title"><a href="' + esc(page || f.u) + '"' + (page ? "" : ' target="_blank" rel="sponsored nofollow noopener"') + ">" + esc(f.n) + "</a></h3>" +
           '<div class="figs"><span class="price">' + (cur === null ? "—" : cur.toLocaleString("ja-JP") + "<small>円</small>") + "</span>" + (diff ? "<s>" + yen(f.p) + "</s>" : "") + "</div>" +
           '<div class="shop">登録時 ' + yen(f.p) + "（" + new Date(f.t).toLocaleDateString("ja-JP") + "）</div>" +
           '<div class="trend">' + status + "</div>" +
-          '<div class="actions">' + (page ? '<a class="btn p only" href="' + esc(page) + '">価格推移 →</a>'
-            : '<a class="btn p only" href="' + esc(f.u) + '" target="_blank" rel="sponsored nofollow noopener">商品ページを見る</a>') + "</div></div>";
+          '<div class="actions"><span class="hint">' + (page ? "価格推移" : "商品ページを見る") + "</span>" +
+          (page ? '<a class="lk" href="' + esc(f.u) + '" target="_blank" rel="sponsored nofollow noopener">商品ページ</a>' : "") + "</div></div>";
         box.appendChild(card);
       });
       var upd = document.querySelector("[data-updated]");
@@ -172,6 +172,22 @@
   var saved = null; try { saved = localStorage.getItem(VKEY); } catch (e) {}
   setView(saved || (matchMedia("(max-width: 759px)").matches ? "list" : "grid"));
   $$("[data-view]").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.view, true); }); });
+
+  // PC：ジャンルの列を横に送るボタン（送れる余地があるときだけ出す）
+  var nav = document.querySelector("nav.cats"), nx = document.querySelector(".navnext");
+  if (nav && nx) {
+    var upd = function () { nx.hidden = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4; };
+    nx.addEventListener("click", function () { nav.scrollBy({ left: 320, behavior: "smooth" }); });
+    nav.addEventListener("scroll", upd, { passive: true }); window.addEventListener("resize", upd); upd();
+    var on = nav.querySelector(".on"); if (on && on.offsetLeft > nav.clientWidth - 80) nav.scrollLeft = on.offsetLeft - 16;
+  }
+
+  // 「すべて表示」：折りたたんだ一覧を開く。絞り込み中は全部見せる
+  function unclip(sec) { sec.classList.remove("clip"); var b = sec.querySelector("[data-more]"); if (b) b.hidden = true; }
+  $$("[data-more]").forEach(function (b) { b.addEventListener("click", function () { unclip(b.closest("section")); }); });
+  $$(".tools [name=q], .tools [name=g], .tools [name=sort]").forEach(function (el) {
+    el.addEventListener(el.name === "q" ? "input" : "change", function () { $$("section.clip").forEach(unclip); });
+  });
 
   // 固定ヘッダーの高さ（セクション見出しをその下に固定する）
   var top = document.querySelector(".top");
