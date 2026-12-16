@@ -76,7 +76,24 @@ def load_snapshots() -> list[dict]:
             snaps.append(json.loads(path.read_text(encoding="utf-8")))
         except json.JSONDecodeError:
             print(f"skip broken snapshot: {path.name}", file=sys.stderr)
+    for snap in snaps:
+        for items in snap.get("genres", {}).values():
+            for it in items:
+                it["code"] = item_key(it)
     return snaps
+
+
+STORE_RE = re.compile(r"store\.shopping\.yahoo\.co\.jp(?:/|%2F)([A-Za-z0-9_-]+)(?:/|%2F)", re.I)
+
+
+def item_key(it: dict) -> str:
+    """商品番号は店ごとにしか一意でない（別の店が同じ番号を使う）。店IDを付けて区別する。"""
+    code = str(it["code"])
+    m = STORE_RE.search(it.get("url", ""))
+    store = m.group(1) if m else it.get("shop", "")
+    if not store or code.startswith(store + "_"):
+        return code
+    return f"{store}_{code}"
 
 
 def analyze(snaps: list[dict]) -> dict[str, list[dict]]:
