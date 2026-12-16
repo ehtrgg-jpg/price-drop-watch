@@ -384,6 +384,7 @@ body:not(.list) .grid:not(.list) .meta .lk{display:none}
 .figs{display:flex;align-items:baseline;gap:8px}
 .src2{font-size:13px;color:var(--fg2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:560px){table td:nth-child(3),table th:nth-child(3){width:3.5em}}
+.item p.shop{margin-top:6px}.item .src2{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.card:hover,.card:active{transform:none}}
 """
 
