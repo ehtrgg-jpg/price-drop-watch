@@ -26,8 +26,10 @@ try {
 
     Invoke-Step 'git pull' { git pull --rebase --quiet origin main }
     Invoke-Step 'fetch'    { python src/fetch.py }
+    Invoke-Step 'history'  { python src/history.py }
+    Invoke-Step 'test'     { python -m unittest discover -s tests }
 
-    git add -A data/snapshots
+    git add -A data/snapshots data/price_history.json
     git diff --cached --quiet
     if ($LASTEXITCODE -eq 0) {
         Write-Output '== 変更なし（今日のスナップショットは取得済み）'

@@ -22,6 +22,8 @@
 オーナーの PC（タスクスケジューラ「price-drop-watch daily」、毎日 06:10 JST）
   └─ scripts/run_daily.ps1
        └─ src/fetch.py   ランキングAPI → data/snapshots/YYYY-MM-DD.json
+       └─ src/history.py スナップショット → data/price_history.json（商品ごとの直近90日の価格・順位）
+       └─ tests/         判定と履歴のテスト（失敗したら push しない）
        └─ data/ をコミットして push
 GitHub Actions（build-and-deploy、data/snapshots への push で起動）
   └─ src/build.py   スナップショット群 → site/ (静的HTML, sitemap.xml, robots.txt)
@@ -52,7 +54,11 @@ PC が消えていた日は、その日のスナップショットが抜ける�
 |---|---|
 | `config.json` | サイト名、公開URL、データ源、ジャンル、AmazonのトラッキングID、AdSense ID、保持日数 |
 | `src/fetch.py` | 取得。`--sample` でAPIキー無しのダミーデータ生成、`--date` で日付指定 |
-| `src/build.py` | 差分計算とHTML生成 |
+| `src/build.py` | 判定結果の組み立てとHTML生成 |
+| `src/history.py` | 価格の履歴（`data/price_history.json`、90日分、1商品1行）。何度実行しても同じ結果 |
+| `src/truedrop.py` | 「本当の値下げ」の判定（下の7番） |
+| `tests/test_truedrop.py` | 判定・履歴・外部リンクのテスト（`python -m unittest discover -s tests`） |
+| `DESIGN.md` | 画面のデザインの決まり |
 | `.github/workflows/daily.yml` | 定期実行とデプロイ |
 
 ### コマンド
@@ -83,6 +89,8 @@ AmazonのトラッキングIDはリンクに含まれる公開情報なので `c
 5. **Amazonの価格・在庫・評価を掲載しない**。Amazonの商品APIを使えるようになるまで、Amazonへは「探す」リンクだけを出す。Amazonのページからの自動取得もしない。
 6. **価格は取得時点のものと明示**。各ページに取得日時を表示し、「最新価格はリンク先で確認」と書く。
 7. **嘘の煽りを書かない**。「最安値」は「当サイト観測期間内の最安」とだけ表現する。値下げ率は実測差分のみ。
+   「本日の値下げ」に載せるのは `truedrop.py` の条件をすべて満たす商品だけ：直近30日の観測7日以上（記録が7日分たまるまでは暫定で3日以上）、今日の価格が過去30日の最安以下（1%以内まで可）、過去30日の中央値（平常価格）より3%以上かつ100円以上安い。平常価格より高ければ前日比で下がっていても載せない。打ち消し線は前日の価格ではなく平常価格。
+   価格.com・Keepa へは検索リンクだけを出す（JANコード、なければ商品名の先頭）。向こうの価格を取得・掲載しない。
 8. **商品名・画像はAPIが返したものをそのまま使用**し、改変やレビュー文の転載はしない。
 9. **LLMで量産記事を作らない**（Googleのスケールドコンテンツ・スパムポリシー回避）。ページの独自性はデータ差分で担保する。
 10. APIキーなどの秘密情報をリポジトリにコミットしない。

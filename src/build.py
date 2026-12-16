@@ -11,13 +11,17 @@ from html import escape
 from urllib.parse import quote
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import history  # noqa: E402
+import truedrop  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SNAP_DIR = ROOT / "data" / "snapshots"
 SITE = ROOT / "site"
 INDEX_MIN_DAYS = 7  # 価格が動いていない商品ページは、この日数の記録が溜まるまで noindex
 
 CSS = """
-:root{--bg:#FAFAFA;--card:#FFFFFF;--fg:#111827;--fg2:#374151;--muted:#6B7280;--line:#E5E5E5;--soft:#F4F4F5;
+:root{--bg:#FAFAFA;--card:#FFFFFF;--fg:#111827;--fg2:#374151;--muted:#6B7280;--line:#E5E7EB;--soft:#F4F4F5;
 --drop:#059669;--drop-soft:#ECFDF5;--surge:#2563EB;--surge-soft:#EFF6FF;--warn:#B45309;--star:#111827;
 --r:12px;--top:56px;--font:"Inter","Noto Sans JP",system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#0B0D10;--card:#14171B;--fg:#E5E7EB;--fg2:#D1D5DB;--muted:#9CA3AF;--line:#262A30;--soft:#1C2026;
@@ -57,7 +61,7 @@ nav.cats a.on{background:var(--fg);border-color:var(--fg);color:var(--bg);font-w
 /* 見出しと数字 */
 .hero{margin:20px 0 0}
 .hero h1{font-size:20px;line-height:1.4;margin:0;letter-spacing:-.01em;word-break:auto-phrase;text-wrap:balance}
-.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}.hero p b{color:var(--fg);font-weight:600}
 @media(min-width:900px){.hero h1{font-size:28px}}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin:16px 0 0;overflow:hidden}
 .kpi{padding:10px 14px;border-left:1px solid var(--line);text-decoration:none;display:block}.kpi:first-child{border-left:0}
@@ -113,6 +117,11 @@ section[hidden]{display:none}
 .badge{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:600;background:var(--soft);color:var(--fg2);white-space:nowrap}
 .badge.d{background:var(--drop-soft);color:var(--drop)}.badge.s{background:var(--surge-soft);color:var(--surge)}
 .badge.o{background:none;border:1px solid var(--line);color:var(--muted);font-weight:500}
+.badge.dl{background:none;border:1px solid color-mix(in srgb,var(--drop) 45%,transparent);color:var(--drop)}
+.was{font-size:12px;color:var(--muted)}.was s{color:var(--muted)}
+.mode{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:12px;color:var(--fg2);border:1px solid var(--line);border-left:3px solid var(--surge);background:var(--card);border-radius:8px;padding:8px 12px;margin:12px 0 0}.mode b{color:var(--surge)}
+.ext{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}.ext p{margin:0 0 8px;font-size:12px;color:var(--muted)}
+.extbtns{display:flex;flex-wrap:wrap;gap:8px}.extbtns .btn{height:36px;font-size:13px}
 .title{margin:0;font-size:13px;font-weight:500;line-height:1.5;height:3em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
 .title a{text-decoration:none}
 .title a::after{content:"";position:absolute;inset:0;z-index:1;border-radius:var(--r)}
@@ -122,7 +131,7 @@ section[hidden]{display:none}
 .figs{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;margin-top:2px}
 .price{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .price small{font-size:12px;font-weight:600;margin-left:1px}
-.figs s{font-size:12px;color:var(--muted)}
+
 .save{font-size:12px;font-weight:600;color:var(--drop);margin-left:auto}
 .trend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);min-height:22px}
 .spark{flex:none;width:56px;height:20px}
@@ -216,65 +225,33 @@ APP_JS = (ROOT / "src" / "app.js").read_text(encoding="utf-8")
 ASSET_V = hashlib.sha1((CSS + APP_JS).encode("utf-8")).hexdigest()[:8]
 
 
-def load_snapshots() -> list[dict]:
-    snaps = []
-    for path in sorted(SNAP_DIR.glob("*.json")):
-        try:
-            snaps.append(json.loads(path.read_text(encoding="utf-8")))
-        except json.JSONDecodeError:
-            print(f"skip broken snapshot: {path.name}", file=sys.stderr)
-    for snap in snaps:
-        for items in snap.get("genres", {}).values():
-            for it in items:
-                it["code"] = item_key(it)
-    return snaps
-
-
-STORE_RE = re.compile(r"store\.shopping\.yahoo\.co\.jp(?:/|%2F)([A-Za-z0-9_-]+)(?:/|%2F)", re.I)
-
-
-def item_key(it: dict) -> str:
-    """商品番号は店ごとにしか一意でない（別の店が同じ番号を使う）。店IDを付けて区別する。"""
-    code = str(it["code"])
-    m = STORE_RE.search(it.get("url", ""))
-    store = m.group(1) if m else it.get("shop", "")
-    if not store or code.startswith(store + "_"):
-        return code
-    return f"{store}_{code}"
-
-
-def analyze(snaps: list[dict]) -> dict[str, list[dict]]:
-    """最新スナップショットの各商品に、過去との差分情報を付ける。"""
+def analyze(snaps: list[dict], hist: dict, provisional: bool) -> dict[str, list[dict]]:
+    """最新スナップショットの各商品に、平常価格との比較（本当の値下げ）と順位の変動を付ける。"""
     today, past = snaps[-1], snaps[:-1]
-    last_price: dict[str, int] = {}   # 直近で観測した価格
-    min_price: dict[str, int] = {}    # 期間内の最安
-    seen_days: dict[str, set] = {}
-    for snap in past:
-        for items in snap["genres"].values():
-            for it in items:
-                last_price[it["code"]] = it["price"]
-                min_price[it["code"]] = min(it["price"], min_price.get(it["code"], it["price"]))
-                seen_days.setdefault(it["code"], set()).add(snap["date"])
     prev_rank = {
         gid: {it["code"]: it["rank"] for it in items}
         for gid, items in (past[-1]["genres"].items() if past else [])
     }
     # 前日に取得した深さ（何位まで取ったか）。それより下の順位は「前日は圏外」と言えない
     prev_depth = {gid: max(r.values(), default=0) for gid, r in prev_rank.items()}
-
+    day = today["date"]
     out: dict[str, list[dict]] = {}
     for gid, items in today["genres"].items():
         rows = []
         for it in items:
             row = dict(it)
-            code = it["code"]
-            was = last_price.get(code)
-            row["was"] = was if was and was != it["price"] else None
-            row["drop_pct"] = round((was - it["price"]) / was * 100) if was and it["price"] < was else 0
-            row["days"] = len(seen_days.get(code, ()))
-            # 3日以上観測があり、過去の最安を下回った場合のみ「期間内最安」
-            row["is_low"] = row["days"] >= 3 and it["price"] < min_price[code]
-            pr = prev_rank.get(gid, {}).get(code)
+            obs = (hist["items"].get(it["code"]) or {}).get("obs", [])
+            j = truedrop.judge(obs, day, it["price"], provisional)
+            row["judge"] = j
+            row["normal"] = j["normal"]
+            row["was"] = j["normal"] if j["drop"] else None      # 打ち消し線は「平常価格」
+            row["drop_pct"] = j["pct"] if j["drop"] else 0
+            row["off"] = j["off"] if j["drop"] else 0
+            row["days"] = j["days"]
+            row["is_low"] = j["new_low"]
+            if not row["jan"] and (hist["items"].get(it["code"]) or {}).get("jan"):
+                row["jan"] = hist["items"][it["code"]]["jan"]
+            pr = prev_rank.get(gid, {}).get(it["code"])
             row["rank_up"] = pr - it["rank"] if pr else 0
             row["is_new"] = (bool(past) and gid in prev_rank and pr is None
                              and it["rank"] <= prev_depth.get(gid, 0))
@@ -305,6 +282,27 @@ SOURCES = {
     },
 }
 CTX = {"amazon_tag": "", "source": SOURCES["yahoo"]}  # main() で設定する
+
+
+NOISE_RE = re.compile(r"【[^】]*】|\[[^\]]*\]|［[^］]*］|（[^）]*）|\([^)]*\)|「[^」]*」|<[^>]*>|＜[^＞]*＞")
+
+
+def search_words(name: str, n: int = 4) -> str:
+    """長い商品名から、外部サイトで検索するための短い語句を作る（宣伝文句の括弧を除き、先頭の数語）。"""
+    words = [w for w in re.split(r"[\s　/|｜・,、]+", NOISE_RE.sub(" ", name)) if w]
+    return " ".join(words[:n]) or name[:30]
+
+
+def kakaku_url(it: dict) -> str:
+    """価格.com の検索結果。JANコードがあれば JAN で、なければ商品名の先頭で探す。"""
+    q = it.get("jan") or search_words(it["name"])
+    return f"https://search.kakaku.com/{quote(q)}/"
+
+
+def keepa_url(it: dict) -> str:
+    """Keepa（Amazon.co.jp の価格推移）の検索結果。5 は amazon.co.jp。"""
+    q = it.get("jan") or search_words(it["name"])
+    return f"https://keepa.com/#!search/5-{quote(q)}"
 
 
 def amazon_url(it: dict) -> str:
@@ -356,19 +354,21 @@ def sparkline(prices: list[int]) -> str:
 
 def verdict(it: dict) -> tuple[str, str, str]:
     """観測した範囲だけで言える「今の値段の位置」。(短い表示, 説明, 種類)。断定や最安保証はしない。"""
-    prices = it.get("obs") or [it["price"]]
-    n, p, lo, hi = len(prices), it["price"], min(prices), max(prices)
-    if n < 3:
-        return (f"観測{n}日目", f"まだ{n}日分の記録しかないため、高い・安いの判断はできません。", "")
-    if lo == hi:
-        return (f"{n}日間 変動なし", f"観測した{n}日間、価格は{yen(p)}のままです。", "")
-    if p <= lo:
-        return (f"{n}日間で最安", f"観測した{n}日間で一番安い価格です（最高は{yen(hi)}）。", "good")
-    if p <= lo * 1.03:
-        return ("最安に近い", f"観測した{n}日間の最安{yen(lo)}との差は{yen(p - lo)}です。", "good")
-    if p >= hi:
-        return (f"{n}日間で最高値", f"観測した{n}日間で一番高い価格です（最安は{yen(lo)}）。", "bad")
-    return ("平均的な価格", f"観測した{n}日間の最安は{yen(lo)}、最高は{yen(hi)}です。", "")
+    j = it.get("judge") or {}
+    p, normal, days = it["price"], j.get("normal"), j.get("days", len(it.get("obs") or [1]))
+    if j.get("drop"):
+        return (f"平常より−{j['pct']}%",
+                f"過去30日の平常価格（中央値）{yen(normal)}より{yen(j['off'])}安く、30日の最安も更新しています。", "good")
+    if normal is None:
+        return (f"観測{days}日目", "まだ比べられる記録がありません。", "")
+    if days < truedrop.MIN_DAYS:
+        return (f"観測{days}日・判定待ち",
+                f"記録が{truedrop.MIN_DAYS}日分たまると、平常価格と比べて判定します（いまの平常価格の目安は{yen(normal)}）。", "")
+    if p > normal * 1.03:
+        return ("平常より高め", f"過去30日の平常価格（中央値）は{yen(normal)}です。", "bad")
+    if p < normal:
+        return ("平常よりやや安い", f"過去30日の平常価格（中央値）{yen(normal)}より少し安いですが、値下げの条件には届いていません。", "")
+    return ("平常どおり", f"過去30日の平常価格（中央値）は{yen(normal)}です。", "")
 
 
 def num_yen(n: int) -> str:
@@ -376,23 +376,23 @@ def num_yen(n: int) -> str:
 
 
 def card(it: dict, show_rank: bool = True) -> str:
-    drop = it["drop_pct"] if it["was"] else 0
-    off_yen = (it["was"] - it["price"]) if drop else 0
+    drop = it["drop_pct"]
+    off_yen = it.get("off", 0)
     badges = []
     if drop:
         badges.append(f'<span class="badge d">−{drop}%</span>')
+    if it["is_low"]:
+        badges.append('<span class="badge dl">30日最安更新</span>')
     if it["rank_up"] >= 3:
         badges.append(f'<span class="badge s">▲{it["rank_up"]}位</span>')
     if it["is_new"]:
         badges.append('<span class="badge s">NEW</span>')
-    if it["is_low"]:
-        badges.append('<span class="badge d">観測最安</span>')
-    if it.get("regular"):
-        badges.append('<span class="badge o">セール中</span>')
+    if drop and it["judge"]["provisional"]:
+        badges.append(f'<span class="badge o" title="記録が7日分たまるまでの暫定判定">暫定</span>')
     img = (f'<img src="{escape(it["image"])}" alt="" loading="lazy" decoding="async" width="300" height="300">'
            if it["image"] else '<span class="noimg"></span>')
     rk = f'<span class="rk">{it["rank"]}</span>' if show_rank else ""
-    was = f'<s>{yen(it["was"])}</s>' if drop else ""
+    was = f'<span class="was">平常 <s>{yen(it["was"])}</s></span>' if drop else ""
     save = f'<span class="save">−{yen(off_yen)}</span>' if drop else ""
     review = (f' · <span class="rv">★{it["review_avg"]}</span>（{it["review_count"]:,}）'
               if it.get("review_count") else "")
@@ -405,7 +405,8 @@ def card(it: dict, show_rank: bool = True) -> str:
         primary = (f'<a class="btn p" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
                    f'{escape(mall)}で見る</a>')
     second = (f'<a class="btn s" href="{escape(amz)}" target="_blank" rel="sponsored nofollow noopener">Amazon</a>'
-              if amz else "")
+              if amz else (f'<a class="btn s" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
+                           f'{escape(mall)}</a>' if it.get("page") else ""))
     if not second:
         primary = primary.replace('class="btn p"', 'class="btn p only"')
     attrs = (f'data-code="{escape(it["code"])}" data-drop="{drop}" data-off="{off_yen}" data-rank="{it["rank"]}" '
@@ -421,7 +422,7 @@ def card(it: dict, show_rank: bool = True) -> str:
         f'<div class="body"><div class="badges">{"".join(badges)}</div>'
         f'<h3 class="title"><a href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
         f'{escape(it["name"])}</a></h3>'
-        f'<div class="figs"><span class="price">{num_yen(it["price"])}</span>{was}{save}</div>'
+        f'<div class="figs"><span class="price">{num_yen(it["price"])}</span>{save}</div>{was}'
         f'<div class="shop">{escape(it["shop"])}{review}</div>'
         f'<div class="trend">{sparkline(it.get("obs") or [])}<span class="vd {kind}">{escape(label)}</span></div>'
         f'<div class="actions">{primary}{second}</div></div></article>'
@@ -509,10 +510,17 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
            if it["image"] else '<span class="noimg"></span>')
     row = dict(it_today or it, obs=prices)
     label, expl, kind = verdict(row)
-    drop = it_today["drop_pct"] if current and it_today and it_today["was"] else 0
-    was = f'<s>{yen(it_today["was"])}</s>' if drop else ""
-    save = f'<span class="save">−{yen(it_today["was"] - it_today["price"])}（−{drop}%）</span>' if drop else ""
+    drop = it_today["drop_pct"] if current and it_today else 0
+    was = f'<span class="was">平常 <s>{yen(it_today["was"])}</s></span>' if drop else ""
+    save = f'<span class="save">−{yen(it_today["off"])}（−{drop}%）</span>' if drop else ""
+    ext_it = dict(it, jan=(it_today or {}).get("jan") or it.get("jan", ""))
+    ext = (f'<div class="ext"><p>ほかのサイトの価格推移で確かめる{"（JANコードで検索）" if ext_it["jan"] else "（商品名で検索）"}</p>'
+           f'<div class="extbtns"><a class="btn s" href="{escape(kakaku_url(ext_it))}" target="_blank" rel="nofollow noopener">'
+           f'価格.com</a><a class="btn s" href="{escape(keepa_url(ext_it))}" target="_blank" rel="nofollow noopener">'
+           f'Keepa（Amazonの推移）</a></div></div>')
+    normal = (it_today or {}).get("normal")
     stats = [
+        ("平常価格（30日の中央値）", yen(normal) if normal else "記録待ち"),
         ("観測期間内の最安", yen(min(prices))),
         ("観測期間内の最高", yen(max(prices))),
         ("ランクイン日数", f"{len(obs)}日"),
@@ -554,7 +562,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
         f'<div class="stats">{"".join(f"<div class=stat><b>{v}</b><span>{escape(k)}</span></div>" for k, v in stats)}</div>'
         f'<div class="btns"><a class="btn p" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
         f'{CTX["source"]["mall"]}で最新価格を見る</a>{amz}{fav}'
-        f'<button class="btn s" type="button" data-share>共有</button>{favdata}</div></div></div>'
+        f'<button class="btn s" type="button" data-share>共有</button>{favdata}</div>{ext}</div></div>'
         f'<h2 class="sec">価格の推移</h2><p class="lead">ランキング入りした日に観測した価格（1日1回）。圏外の日は観測していません。</p>'
         f'{price_chart(obs)}'
         f'<h2 class="sec">観測記録</h2><p class="lead">新しい順</p>'
@@ -691,7 +699,7 @@ HOWTO = """<details class="howto"><summary>このサイトの見方</summary><ul
 
 def main() -> int:
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-    snaps = load_snapshots()
+    snaps = history.load_snapshots()
     if not snaps:
         print("スナップショットがありません。先に fetch.py を実行してください。", file=sys.stderr)
         return 1
@@ -700,18 +708,25 @@ def main() -> int:
         snaps = [s for s in snaps if not s.get("sample")]
     source = snap.get("source", "rakuten")
     snaps = [s for s in snaps if s.get("source", "rakuten") == source]  # 別モールの履歴とは比較しない
-    data = analyze(snaps)
+    keep = int(config.get("keep_days", 90))
+    hist = history.load()
+    if not hist or hist.get("source") != source or hist.get("updated", "") < snap["date"] or snap.get("sample"):
+        # PC が履歴を更新していない日でも、スナップショットから同じものを作り直せる
+        hist = history.rebuild(snaps, source, keep, None if snap.get("sample") else hist)
+    days_logged = truedrop.site_days(hist, snap["date"])
+    provisional = days_logged < truedrop.MIN_DAYS
+    data = analyze(snaps, hist, provisional)
     names = {g["id"]: g["name"] for g in config["genres"][source]}
     names.update(snap.get("genre_names") or {})  # APIが返した正式なカテゴリ名を優先
     CTX.update(amazon_tag=config.get("amazon_tag", ""), source=SOURCES[source], names=names)
 
     all_hist = build_history(snaps)
     # 2日以上観測できた商品だけ価格推移ページを作る（1日分だけの薄いページを出さない）
-    history = {c: h for c, h in all_hist.items() if len(h["obs"]) >= 2}
+    pages_hist = {c: h for c, h in all_hist.items() if len(h["obs"]) >= 2}
     first_g: dict[str, str] = {}
     for gid, rows in data.items():
         for it in rows:
-            it["page"] = item_filename(it["code"]) if it["code"] in history else None
+            it["page"] = item_filename(it["code"]) if it["code"] in pages_hist else None
             it["obs"] = [o["price"] for o in all_hist[it["code"]]["obs"].values()]
             if first_g.get(it["code"], "0") == "0":  # 「総合」より具体的なジャンルを優先
                 first_g[it["code"]] = gid
@@ -730,7 +745,7 @@ def main() -> int:
     for rows in data.values():
         for it in rows:
             unique.setdefault(it["code"], it)
-    drops = sorted((i for i in unique.values() if i["drop_pct"] >= 3),
+    drops = sorted((i for i in unique.values() if i["drop_pct"]),
                    key=lambda i: (-i["drop_pct"], i["rank"]))[:60]
     movers = sorted((i for i in unique.values() if i["rank_up"] >= 5),
                     key=lambda i: -i["rank_up"])[:40]
@@ -747,15 +762,22 @@ def main() -> int:
             f'<a class="kpi" href="#movers"><span>順位が急上昇</span><b class="s num">{len(movers)}</b></a>'
             f'<div class="kpi"><span>毎朝チェックする商品</span><b class="num">{len(unique):,}</b></div></div>')
     notice = f'<a class="notice" href="favorites.html" data-favnotice hidden>{ICON["bell"]}<span></span></a>'
+    mode_note = ""
+    if provisional:
+        mode_note = (f'<p class="mode"><b>暫定モード</b>記録は{days_logged}日分です。{truedrop.MIN_DAYS}日分たまるまで'
+                     f'（あと{truedrop.MIN_DAYS - days_logged}日）は、観測{truedrop.PROVISIONAL_MIN_DAYS}日以上の商品だけで仮に判定しています。</p>')
     body = "".join([
         f'<div class="hero"><h1>人気ランキングの値下げを、毎朝チェック</h1>'
-        f'<p>{escape(CTX["source"]["mall"])}の人気ランキングから、前日より安くなった商品と、順位が急上昇した商品を自動で見つけます。</p></div>',
+        f'<p>{escape(CTX["source"]["mall"])}の人気ランキングから、<b>過去30日の平常価格より本当に安くなった商品だけ</b>を自動で選んでいます。'
+        f'いったん値上げしてから下げた「見せかけの値下げ」は載せません。</p></div>',
         kpis, notice,
         tools([("i", "おすすめ順"), ("drop", "値下げ率が大きい順"), ("off", "値下げ額が大きい順"),
                ("rank", "順位順"), ("cheap", "価格が安い順"), ("rev", "レビュー件数が多い順")],
               [(g, names.get(g, g)) for g in used_g]),
-        section("本日の値下げ", "同じショップ・同じ商品の前回の記録より安くなった商品",
-                drops, wait or "本日は値下げされた商品が見つかりませんでした。", show_rank=False,
+        mode_note,
+        section("本日の値下げ", "平常価格（過去30日の中央値）より3%以上・100円以上安く、30日の最安も更新した商品",
+                drops, wait or ("記録を集めています。本当の値下げと言える商品は、まだ見つかっていません。" if provisional
+                                else "本日は、条件を満たす値下げはありませんでした。"), show_rank=False,
                 sid="drops", kind="d", icon="drop"),
         section("順位が急上昇", "前日から5位以上ランクアップした商品",
                 movers, wait or "本日は急上昇した商品がありません。", show_rank=False,
@@ -788,7 +810,7 @@ def main() -> int:
             body, gid, image=next((i["image"] for i in rows if i["image"]), "")), encoding="utf-8")
         pages.append(fname)
 
-    for code, h in history.items():
+    for code, h in pages_hist.items():
         fname = item_filename(code)
         short = h["info"]["name"][:40]
         prices = [o["price"] for o in h["obs"].values()]

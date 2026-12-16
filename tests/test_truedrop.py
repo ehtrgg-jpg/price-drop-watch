@@ -1,0 +1,118 @@
+"""本当の値下げの判定と、履歴の保存のテスト（標準ライブラリだけ）。
+
+実行: python -m unittest discover -s tests
+"""
+import sys
+import unittest
+from datetime import date, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+import build  # noqa: E402
+import history  # noqa: E402
+import truedrop  # noqa: E402
+
+TODAY = "2026-12-31"
+
+
+def series(prices: list[int], today: str = TODAY) -> list[dict]:
+    """最後の値が今日になる、毎日の観測。"""
+    d0 = date.fromisoformat(today) - timedelta(days=len(prices) - 1)
+    return [{"date": (d0 + timedelta(days=i)).isoformat(), "price": p, "rank": 1} for i, p in enumerate(prices)]
+
+
+def judge(prices: list[int], provisional: bool = False) -> dict:
+    return truedrop.judge(series(prices), TODAY, prices[-1], provisional)
+
+
+class TrueDrop(unittest.TestCase):
+    def test_real_drop_is_listed(self):
+        j = judge([1000] * 10 + [900])
+        self.assertTrue(j["drop"])
+        self.assertEqual(j["normal"], 1000)
+        self.assertEqual((j["pct"], j["off"]), (10, 100))
+        self.assertTrue(j["new_low"])
+
+    def test_pump_then_drop_is_excluded(self):
+        # 1000円で売っていたのを2日だけ1500円に上げ、1200円に「値下げ」：平常より高いので載せない
+        j = judge([1000] * 10 + [1500, 1500, 1200])
+        self.assertFalse(j["drop"])
+        self.assertIn("平常価格より高い", j["reason"])
+
+    def test_needs_seven_days(self):
+        self.assertFalse(judge([1000] * 5 + [800])["drop"])          # 6日
+        self.assertTrue(judge([1000] * 6 + [800])["drop"])           # 7日
+
+    def test_provisional_mode_uses_three_days(self):
+        self.assertFalse(judge([1000, 800], provisional=True)["drop"])
+        j = judge([1000, 1000, 800], provisional=True)
+        self.assertTrue(j["drop"] and j["provisional"])
+
+    def test_must_be_at_30day_low(self):
+        # 平常 1000、過去に 850 があったので今日 900 は最安ではない
+        self.assertFalse(judge([1000] * 8 + [850] + [1000] * 3 + [900])["drop"])
+        # 最安 1800 との差が1%以内（1815）なら可
+        self.assertTrue(judge([2000] * 8 + [1800] + [2000] * 3 + [1815])["drop"])
+
+    def test_minimum_3pct_and_100yen(self):
+        self.assertFalse(judge([10000] * 10 + [9800])["drop"])       # 2%
+        self.assertFalse(judge([2000] * 10 + [1920])["drop"])        # 4% でも 80円
+        self.assertTrue(judge([3000] * 10 + [2900])["drop"])         # 3.3%・100円
+
+    def test_median_ignores_short_spike(self):
+        # 中央値なので、短い値上げで平常価格が釣り上がらない
+        j = judge([1000] * 9 + [3000, 3000] + [950])
+        self.assertEqual(j["normal"], 1000)
+        self.assertFalse(j["drop"])                                 # 5%・50円
+
+    def test_only_last_30_days_count(self):
+        # 31日以上前の安値は見ない
+        obs = series([500] + [1000] * 35 + [900])
+        j = truedrop.judge(obs, TODAY, 900, False)
+        self.assertEqual(j["low"], 1000)
+        self.assertTrue(j["drop"])
+
+
+class History(unittest.TestCase):
+    def snap(self, day: str, price: int, code: str = "a1", store: str = "shop") -> dict:
+        it = {"code": code, "price": price, "rank": 3, "jan": "4900000000001",
+              "url": f"https://store.shopping.yahoo.co.jp/{store}/{code}.html", "shop": store}
+        it["code"] = history.item_key(it)
+        return {"date": day, "source": "yahoo", "genres": {"0": [it], "1": [dict(it, rank=1)]}}
+
+    def test_keeps_90_days_and_best_rank(self):
+        d0 = date(2026, 1, 1)
+        snaps = [self.snap((d0 + timedelta(days=i)).isoformat(), 1000 + i) for i in range(100)]
+        h = history.rebuild(snaps, "yahoo", 90)
+        obs = h["items"]["shop_a1"]["obs"]
+        self.assertEqual(len(obs), 90)
+        self.assertEqual(obs[0]["date"], (d0 + timedelta(days=10)).isoformat())
+        self.assertEqual(obs[-1]["rank"], 1)
+        self.assertEqual(h["items"]["shop_a1"]["jan"], "4900000000001")
+
+    def test_same_code_in_two_shops_stays_separate(self):
+        h = history.rebuild([self.snap("2026-12-01", 4480, "17", "zet"), self.snap("2026-12-01", 1000, "17", "meisei")],
+                            "yahoo", 90)
+        self.assertEqual(sorted(h["items"]), ["meisei_17", "zet_17"])
+
+    def test_rebuild_is_idempotent_and_file_round_trips(self):
+        snaps = [self.snap("2026-12-01", 1000), self.snap("2026-12-02", 900)]
+        h1 = history.rebuild(snaps, "yahoo", 90)
+        h2 = history.rebuild(snaps, "yahoo", 90, history.rebuild(snaps, "yahoo", 90))
+        self.assertEqual(h1, h2)
+        import json
+        self.assertEqual(json.loads(history.dumps(h1)), h1)
+
+
+class Links(unittest.TestCase):
+    def test_external_search_urls(self):
+        it = {"jan": "4967576534277", "name": "x"}
+        self.assertEqual(build.kakaku_url(it), "https://search.kakaku.com/4967576534277/")
+        self.assertEqual(build.keepa_url(it), "https://keepa.com/#!search/5-4967576534277")
+        noj = {"jan": "", "name": "【今月限定】DRESS チェストハイウェーダー エアボーン 胴付長靴[ブラック] 送料無料"}
+        self.assertEqual(build.search_words(noj["name"]), "DRESS チェストハイウェーダー エアボーン 胴付長靴")
+        self.assertTrue(build.kakaku_url(noj).startswith("https://search.kakaku.com/DRESS%20"))
+
+
+if __name__ == "__main__":
+    unittest.main()
