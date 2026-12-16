@@ -9,6 +9,8 @@ on:
     paths:
       - "data/snapshots/**"
       - "data/price_history.json"
+      - "data/watch/**"
+      - "data/watch_history.json"
       - "tests/**"
       - "src/**"
       - "config.json"

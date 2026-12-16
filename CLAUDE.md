@@ -23,6 +23,7 @@
   └─ scripts/run_daily.ps1
        └─ src/fetch.py   ランキングAPI → data/snapshots/YYYY-MM-DD.json
        └─ src/history.py スナップショット → data/price_history.json（商品ごとの直近90日の価格・順位）
+       └─ src/watch.py   定番品（config.json の watchlist）の全店の新品最安値 → data/watch/ と data/watch_history.json（失敗してもランキングは公開する）
        └─ tests/         判定と履歴のテスト（失敗したら push しない）
        └─ data/ をコミットして push
 GitHub Actions（build-and-deploy、data/snapshots への push で起動）
@@ -42,6 +43,7 @@ PC が消えていた日は、その日のスナップショットが抜ける�
 
 | ページ | 内容 |
 |---|---|
+| `watch-<JAN>.html` | 定番品の最安値の推移（毎日生成。価格が動くか7日たつまで noindex） |
 | `index.html` | 全ジャンル横断の値下げ・急上昇・新着ランクイン |
 | `genre-<ID>.html` | ジャンル別の値下げ商品とランキング |
 | `item-<商品コード>.html` | 商品別の価格推移（グラフ＋観測記録の表）。**2日以上観測できた商品だけ**生成する（1日分だけの薄いページを出さない）。圏外になった商品も保持期間内は残し、「最終観測日」を明示する |
@@ -56,6 +58,7 @@ PC が消えていた日は、その日のスナップショットが抜ける�
 | `src/fetch.py` | 取得。`--sample` でAPIキー無しのダミーデータ生成、`--date` で日付指定 |
 | `src/build.py` | 判定結果の組み立てとHTML生成 |
 | `src/history.py` | 価格の履歴（`data/price_history.json`、90日分、1商品1行）。何度実行しても同じ結果 |
+| `src/watch.py` | 定番品の最安値。公式の商品検索API（V3 itemSearch）を JAN コードで1品1回。訳あり・保証開始済み・中古・バラ売り・箱不良と、中央値の8割より安い出品は除く |
 | `src/truedrop.py` | 「本当の値下げ」の判定（下の7番） |
 | `tests/test_truedrop.py` | 判定・履歴・外部リンクのテスト（`python -m unittest discover -s tests`） |
 | `DESIGN.md` | 画面のデザインの決まり |

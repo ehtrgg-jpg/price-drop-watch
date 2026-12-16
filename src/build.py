@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import history  # noqa: E402
 import truedrop  # noqa: E402
+import watch  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SNAP_DIR = ROOT / "data" / "snapshots"
@@ -503,6 +504,7 @@ document.querySelectorAll('.chart').forEach(function(c){
 
 def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | None, related: list[dict]) -> str:
     it = h["info"]
+    is_watch = it["code"].startswith("jan_")  # 定番品（全店の最安値）
     obs = [(d, o["price"]) for d, o in h["obs"].items()]
     prices = [p for _, p in obs]
     current = h["last_date"] == today
@@ -523,7 +525,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
         ("平常価格（30日の中央値）", yen(normal) if normal else "記録待ち"),
         ("観測期間内の最安", yen(min(prices))),
         ("観測期間内の最高", yen(max(prices))),
-        ("ランクイン日数", f"{len(obs)}日"),
+        ("観測日数" if is_watch else "ランクイン日数", f"{len(obs)}日"),
     ]
     if it.get("regular") and current:
         stats.insert(0, ("通常価格（セール中）", yen(it["regular"])))
@@ -532,6 +534,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
     amz = amazon_url(it)
     amz = (f'<a class="btn s" href="{escape(amz)}" target="_blank" rel="sponsored nofollow noopener">Amazonで探す</a>'
            if amz else "")
+    watch_src = (f'<p class="lead">いま最安の出品：{escape(it.get("listing", ""))}</p>' if is_watch else "")
     note = "" if current else (
         f'<p class="empty">この商品は現在ランキング圏外です。表示は {h["last_date"]} 時点の情報です。</p>')
     rows = []
@@ -540,33 +543,40 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
         diff = p - obs[i - 1][1] if i else 0
         diff_s = (f'<span class="down">−{-diff:,}円</span>' if diff < 0
                   else f"+{diff:,}円" if diff > 0 else "—")
-        ranks = "、".join(f"{names.get(g, g)} {r}位" for g, r in h["obs"][d]["ranks"].items())
+        ranks = (h["obs"][d].get("shop", "") if is_watch
+                 else "、".join(f"{names.get(g, g)} {r}位" for g, r in h["obs"][d]["ranks"].items()))
         rows.append(f'<tr><td class="num">{d}</td><td class="num r">{yen(p)}</td>'
                     f'<td class="num r">{diff_s}</td><td>{escape(ranks)}</td></tr>')
     fav = f'<button class="btn s" type="button" data-favbtn>{STAR}<span>お気に入り</span></button>'
     favdata = (f'<button class="fav" hidden type="button" aria-pressed="false" data-code="{escape(it["code"])}" '
                f'data-name="{escape(it["name"][:80])}" data-img="{escape(it["image"])}" data-url="{escape(it["url"])}" '
                f'data-page="{item_filename(it["code"])}" data-price="{prices[-1]}"></button>')
-    gid = (it_today or {}).get("g") or next(iter(h["obs"][obs[-1][0]]["ranks"]), "")
-    crumb = (f'<p class="crumb"><a href="index.html">トップ</a> › '
+    gid = "" if is_watch else (it_today or {}).get("g") or next(iter(h["obs"][obs[-1][0]]["ranks"]), "")
+    crumb = ('<p class="crumb"><a href="index.html">トップ</a> › <a href="index.html#watch">定番品の最安値</a> › 価格推移</p>'
+             if is_watch else "") or (f'<p class="crumb"><a href="index.html">トップ</a> › '
              f'<a href="genre-{escape(gid)}.html">{escape(names.get(gid, gid))}</a> › 価格推移</p>' if gid else "")
     rel = ""
-    if related:
+    if related and is_watch:
+        rel = (f'<h2 class="sec">ほかの定番品</h2><p class="lead">新品の最安値を毎朝チェックしています</p>'
+               f'<div class="grid">{"".join(card(r, False) for r in related)}</div>')
+    elif related:
         rel = (f'<h2 class="sec">同じジャンルの値下げ・人気商品</h2><p class="lead">{escape(names.get(gid, gid))}</p>'
                f'<div class="grid">{"".join(card(r, False) for r in related)}</div>')
     return (
         f'{crumb}<div class="item"><div class="media">{img}</div><div>'
-        f'<h1>{escape(it["name"])}</h1><p class="shop">{escape(it["shop"])}</p>{note}'
+        f'<h1>{escape(it["name"])}</h1><p class="shop">{escape(it["shop"])}</p>{watch_src}{note}'
         f'<div class="bigprice"><span class="price">{num_yen(prices[-1])}</span>{was}{save}</div>'
         f'<div class="verdict {kind}"><b>{escape(label)}</b>{escape(expl)}</div>'
         f'<div class="stats">{"".join(f"<div class=stat><b>{v}</b><span>{escape(k)}</span></div>" for k, v in stats)}</div>'
         f'<div class="btns"><a class="btn p" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
         f'{CTX["source"]["mall"]}で最新価格を見る</a>{amz}{fav}'
         f'<button class="btn s" type="button" data-share>共有</button>{favdata}</div>{ext}</div></div>'
-        f'<h2 class="sec">価格の推移</h2><p class="lead">ランキング入りした日に観測した価格（1日1回）。圏外の日は観測していません。</p>'
+        f'<h2 class="sec">価格の推移</h2><p class="lead">'
+        + ("Yahoo!ショッピング全体での、新品・在庫ありの最安値（毎朝1回）。訳あり・保証開始済み・中古などは除いています。"
+           if is_watch else "ランキング入りした日に観測した価格（1日1回）。圏外の日は観測していません。") + '</p>'
         f'{price_chart(obs)}'
         f'<h2 class="sec">観測記録</h2><p class="lead">新しい順</p>'
-        f'<div class="tbl"><table><thead><tr><th>日付</th><th class="r">価格</th><th class="r">前回比</th><th>順位</th></tr></thead>'
+        f'<div class="tbl"><table><thead><tr><th>日付</th><th class="r">価格</th><th class="r">前回比</th><th>{"最安のお店" if is_watch else "順位"}</th></tr></thead>'
         f'<tbody>{"".join(rows)}</tbody></table></div>{rel}{CHART_JS}{FAVBTN_JS}'
     )
 
@@ -697,6 +707,38 @@ HOWTO = """<details class="howto"><summary>このサイトの見方</summary><ul
 </ul></details>"""
 
 
+def build_watch(keep: int) -> tuple[list[dict], dict[str, dict]]:
+    """定番品：最新の取得分に本当の値下げの判定を付けたカード用の行と、推移ページ用の履歴。"""
+    wsnaps = [s for s in watch.load_snapshots() if not s.get("sample")]
+    if not wsnaps:
+        return [], {}
+    wsnap = wsnaps[-1]
+    whist = history.load(watch.WATCH_HISTORY)
+    if not whist or whist.get("updated", "") < wsnap["date"]:
+        whist = history.rebuild(wsnaps, watch.SOURCE, keep)
+    day = wsnap["date"]
+    prov = truedrop.site_days(whist, day) < truedrop.MIN_DAYS
+    allh = build_history(wsnaps)
+    for s in wsnaps:  # 推移の表に「その日の最安のお店」を出す
+        for it in s["genres"][watch.GENRE]:
+            allh[it["code"]]["obs"][s["date"]]["shop"] = it["shop"]
+    rows = []
+    for it in wsnap["genres"][watch.GENRE]:
+        obs = (whist["items"].get(it["code"]) or {}).get("obs", [])
+        j = truedrop.judge(obs, day, it["price"], prov)
+        page_name = f'watch-{it["jan"]}.html'
+        row = dict(it, name=it["label"], listing=it["name"], shop=f'最安：{it["shop"]}（{it["offers"]}件の出品を比較）',
+                   judge=j, normal=j["normal"], was=j["normal"] if j["drop"] else None,
+                   drop_pct=j["pct"] if j["drop"] else 0, off=j["off"] if j["drop"] else 0, days=j["days"],
+                   is_low=j["new_low"], rank_up=0, is_new=False, review_count=0, g="", page=page_name,
+                   obs=[o["price"] for o in allh[it["code"]]["obs"].values()])
+        rows.append(row)
+        h = allh[it["code"]]
+        h["info"] = dict(row)
+    pages = {c: h for c, h in allh.items() if h["last_date"] == day}
+    return rows, pages
+
+
 def main() -> int:
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     snaps = history.load_snapshots()
@@ -751,6 +793,9 @@ def main() -> int:
                     key=lambda i: -i["rank_up"])[:40]
     newcomers = sorted((i for i in unique.values() if i["is_new"]), key=lambda i: i["rank"])[:40]
 
+    wrows, whist_pages = build_watch(keep)
+    drops = sorted(drops + [w for w in wrows if w["drop_pct"]], key=lambda i: (-i["drop_pct"], i["rank"]))[:60]
+
     first_day = len(snaps) == 1
     wait = "比較には2日分以上のデータが必要です。明日以降に表示されます。" if first_day else None
     used_g = sorted({i["g"] for i in drops + movers + newcomers if i["g"]}, key=lambda g: list(names).index(g)
@@ -779,6 +824,8 @@ def main() -> int:
                 drops, wait or ("記録を集めています。本当の値下げと言える商品は、まだ見つかっていません。" if provisional
                                 else "本日は、条件を満たす値下げはありませんでした。"), show_rank=False,
                 sid="drops", kind="d", icon="drop"),
+        (section("定番品の最安値", "Apple製品やゲーム機など、ランキングに入らない定番品の、Yahoo!ショッピング全体での新品の最安値",
+                 wrows, "", show_rank=False, sid="watch", icon="grid") if wrows else ""),
         section("順位が急上昇", "前日から5位以上ランクアップした商品",
                 movers, wait or "本日は急上昇した商品がありません。", show_rank=False,
                 sid="movers", kind="s", icon="surge"),
@@ -830,6 +877,21 @@ def main() -> int:
         if not thin:
             pages.append(fname)
 
+    for code, h in whist_pages.items():
+        fname = h["info"]["page"]
+        prices = [o["price"] for o in h["obs"].values()]
+        thin = len(set(prices)) < 2 and len(prices) < INDEX_MIN_DAYS
+        today_it = next((w for w in wrows if w["code"] == code), None)
+        related = [w for w in wrows if w["code"] != code][:4]
+        label = h["info"]["name"]
+        (SITE / fname).write_text(page(
+            config, snap, fname, f'{label} の最安値の推移｜{config["site_name"]}',
+            f'{label} のYahoo!ショッピングでの新品最安値の推移。観測{len(prices)}日間の最安は{yen(min(prices))}。',
+            item_page_body(h, h["last_date"], names, today_it, related), "", noindex=thin,
+            image=h["info"].get("image", "")), encoding="utf-8")
+        if not thin:
+            pages.append(fname)
+
     # お気に入り（端末のブラウザに保存）。検索には出さない
     (SITE / "favorites.html").write_text(page(
         config, snap, "favorites.html", f'お気に入り｜{config["site_name"]}',
@@ -841,7 +903,7 @@ def main() -> int:
         f'<template id="star-tpl">{STAR}</template>', "", noindex=True), encoding="utf-8")
     # お気に入りの値下がり判定用：商品番号 → [今日の価格, 推移ページ]
     (SITE / "items.json").write_text(json.dumps(
-        {"date": snap["date"], "items": {c: [i["price"], i.get("page") or ""] for c, i in unique.items()}},
+        {"date": snap["date"], "items": {c: [i["price"], i.get("page") or ""] for c, i in [*unique.items(), *((w["code"], w) for w in wrows)]}},
         ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     base = config["base_url"].rstrip("/")

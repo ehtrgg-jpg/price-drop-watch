@@ -135,5 +135,47 @@
         "name": "スポーツ・アウトドア"
       }
     ]
-  }
+  },
+  "watchlist": [
+    {
+      "jan": "4549995635232",
+      "label": "Apple AirPods Pro 3"
+    },
+    {
+      "jan": "4549995519860",
+      "label": "Apple AirPods 4"
+    },
+    {
+      "jan": "4549995519921",
+      "label": "Apple AirPods 4（アクティブノイズキャンセリング搭載）"
+    },
+    {
+      "jan": "4549995560077",
+      "label": "Apple iPad 11インチ（A16）Wi-Fi 128GB シルバー"
+    },
+    {
+      "jan": "4549995707847",
+      "label": "Apple Watch SE 3 GPS 40mm"
+    },
+    {
+      "jan": "4549995504460",
+      "label": "Apple Pencil Pro"
+    },
+    {
+      "jan": "4549995682199",
+      "label": "Apple AirTag（第2世代）1個"
+    },
+    {
+      "jan": "4549995682588",
+      "label": "Apple AirTag（第2世代）4個"
+    },
+    {
+      "jan": "4902370553024",
+      "label": "Nintendo Switch 2（日本語・国内専用）"
+    },
+    {
+      "jan": "4948872417419",
+      "label": "PlayStation 5 デジタル・エディション"
+    }
+  ]
 }

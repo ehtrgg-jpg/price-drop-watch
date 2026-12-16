@@ -27,9 +27,13 @@ try {
     Invoke-Step 'git pull' { git pull --rebase --quiet origin main }
     Invoke-Step 'fetch'    { python src/fetch.py }
     Invoke-Step 'history'  { python src/history.py }
+    # 定番品の最安値。失敗してもランキングの公開は止めない
+    Write-Output '== watch'
+    python src/watch.py
+    if ($LASTEXITCODE -ne 0) { Write-Output '== watch failed（ランキングだけ公開を続ける）'; python src/watch.py --rebuild }
     Invoke-Step 'test'     { python -m unittest discover -s tests }
 
-    git add -A data/snapshots data/price_history.json
+    git add -A data/snapshots data/price_history.json data/watch data/watch_history.json
     git diff --cached --quiet
     if ($LASTEXITCODE -eq 0) {
         Write-Output '== 変更なし（今日のスナップショットは取得済み）'
