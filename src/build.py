@@ -804,7 +804,8 @@ document.querySelectorAll('.chart').forEach(function(c){
   var tip=c.querySelector('.tip'),cross=c.querySelector('.cross'),w=c.querySelector('svg').viewBox.baseVal.width;
   c.querySelectorAll('.hit').forEach(function(h){h.addEventListener('pointerenter',function(){
     var x=h.dataset.x;tip.textContent=h.dataset.t;tip.hidden=false;
-    tip.style.left=Math.min(84,Math.max(16,x/w*100))+'%';
+    var cw=c.clientWidth,tw=tip.offsetWidth,px=x/w*cw;
+    tip.style.left=Math.min(cw-tw/2-6,Math.max(tw/2+6,px))+'px';
     cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.style.display='';});});
   c.addEventListener('pointerleave',function(){tip.hidden=true;cross.style.display='none';});
 });
