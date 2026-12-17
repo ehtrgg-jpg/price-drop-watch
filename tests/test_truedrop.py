@@ -105,13 +105,20 @@ class History(unittest.TestCase):
 
 
 class Links(unittest.TestCase):
-    def test_external_search_urls(self):
-        it = {"jan": "4967576534277", "name": "x"}
-        self.assertEqual(build.kakaku_url(it), "https://search.kakaku.com/4967576534277/")
-        self.assertEqual(build.keepa_url(it), "https://keepa.com/#!search/5-4967576534277")
-        noj = {"jan": "", "name": "【今月限定】DRESS チェストハイウェーダー エアボーン 胴付長靴[ブラック] 送料無料"}
-        self.assertEqual(build.search_words(noj["name"]), "DRESS チェストハイウェーダー エアボーン 胴付長靴")
-        self.assertTrue(build.kakaku_url(noj).startswith("https://search.kakaku.com/DRESS%20"))
+    def test_amazon_search_urls(self):
+        old = build.CTX["amazon_tag"]
+        build.CTX["amazon_tag"] = "tag-22"
+        try:
+            it = {"jan": "4967576534277", "name": "x"}
+            self.assertEqual(build.amazon_url(it), "https://www.amazon.co.jp/s?k=4967576534277&tag=tag-22")
+            noj = {"jan": "", "name": "【今月限定】DRESS チェストハイウェーダー エアボーン 胴付長靴[ブラック] 送料無料"}
+            self.assertEqual(build.search_words(noj["name"]), "DRESS チェストハイウェーダー エアボーン 胴付長靴")
+            self.assertTrue(build.amazon_url(noj).startswith("https://www.amazon.co.jp/s?k=DRESS%20"))
+            self.assertTrue(build.amazon_url(noj).endswith("&tag=tag-22"))
+            build.CTX["amazon_tag"] = ""
+            self.assertEqual(build.amazon_url(it), "")
+        finally:
+            build.CTX["amazon_tag"] = old
 
 
 if __name__ == "__main__":

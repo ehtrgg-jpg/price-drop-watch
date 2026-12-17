@@ -585,23 +585,15 @@ def search_words(name: str, n: int = 4) -> str:
     return " ".join(words[:n]) or name[:30]
 
 
-def kakaku_url(it: dict) -> str:
-    """価格.com の検索結果。JANコードがあれば JAN で、なければ商品名の先頭で探す。"""
-    q = it.get("jan") or search_words(it["name"])
-    return f"https://search.kakaku.com/{quote(q)}/"
-
-
-def keepa_url(it: dict) -> str:
-    """Keepa（Amazon.co.jp の価格推移）の検索結果。5 は amazon.co.jp。"""
-    q = it.get("jan") or search_words(it["name"])
-    return f"https://keepa.com/#!search/5-{quote(q)}"
-
-
 def amazon_url(it: dict) -> str:
-    """JANコードでのAmazon検索リンク。Amazonの価格は取得・表示しない（APIなしでの掲載は規約違反）。"""
-    if not (CTX["amazon_tag"] and it.get("jan")):
+    """Amazonの検索リンク。JANコードがあれば JAN、なければ商品名の先頭の語句で探す。
+    Amazonの価格は取得・表示しない（APIなしでの掲載は規約違反）。"""
+    if not CTX["amazon_tag"]:
         return ""
-    return f'https://www.amazon.co.jp/s?k={quote(it["jan"])}&tag={quote(CTX["amazon_tag"])}'
+    q = it.get("jan") or search_words(it.get("name", ""))
+    if not q:
+        return ""
+    return f'https://www.amazon.co.jp/s?k={quote(q)}&tag={quote(CTX["amazon_tag"])}'
 
 
 STAR = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9 '
@@ -827,10 +819,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
     was = f'<span class="was">平常 <s>{yen(it_today["was"])}</s></span>' if drop else ""
     save = f'<span class="save">−{yen(it_today["off"])}（−{drop}%）</span>' if drop else ""
     ext_it = dict(it, jan=(it_today or {}).get("jan") or it.get("jan", ""))
-    ext = (f'<div class="ext"><p>ほかのサイトの価格推移で確かめる{"（JANコードで検索）" if ext_it["jan"] else "（商品名で検索）"}</p>'
-           f'<div class="extbtns"><a class="tl" href="{escape(kakaku_url(ext_it))}" target="_blank" rel="nofollow noopener">'
-           f'価格.com{ICON["out"]}</a><a class="tl" href="{escape(keepa_url(ext_it))}" target="_blank" rel="nofollow noopener">'
-           f'Keepa（Amazonの推移）{ICON["out"]}</a></div></div>')
+    ext = ""
     normal = (it_today or {}).get("normal")
     stats = [
         ("平常価格（30日の中央値）", yen(normal) if normal else "記録待ち"),
@@ -843,7 +832,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
     revlink = (f'<a class="revlink" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
                f'{stars(it["review_avg"], it["review_count"])}<span class="rvt">レビューを読む</span>{ICON["out"]}</a>'
                if it.get("review_count") else "")
-    amz = amazon_url(it)
+    amz = amazon_url(ext_it)
     amz = (f'<a class="btn s" href="{escape(amz)}" target="_blank" rel="sponsored nofollow noopener">Amazonで探す</a>'
            if amz else "")
     watch_src = (f'<p class="lead src2">いま最安の出品：{escape(it.get("listing", ""))}</p>' if is_watch else "")
