@@ -8,19 +8,27 @@
   var yen = function (n) { return n.toLocaleString("ja-JP") + "円"; };
 
   var toastEl, toastT;
-  function toast(msg) {
+  function toast(msg, undo) {
     if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "toast"; toastEl.setAttribute("role", "status"); document.body.appendChild(toastEl); }
     toastEl.textContent = msg; toastEl.hidden = false;
-    clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, 2600);
+    if (undo) {
+      var u = document.createElement("button"); u.type = "button"; u.textContent = "元に戻す";
+      u.addEventListener("click", function () { undo(); toastEl.hidden = true; });
+      toastEl.appendChild(u);
+    }
+    clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, undo ? 4000 : 2600);
   }
 
   function sync() {
     var n = Object.keys(fav).length;
-    $$("[data-favcount]").forEach(function (e) { e.textContent = n; });
+    $$("[data-favcount]").forEach(function (e) {
+      if (e.textContent !== String(n)) { var l = e.closest(".favlink"); if (l) { l.classList.remove("bump"); void l.offsetWidth; l.classList.add("bump"); } }
+      e.textContent = n;
+    });
+    $$(".favlink").forEach(function (l) { l.setAttribute("aria-label", "お気に入り（" + n + "件）"); });
     $$(".fav").forEach(function (b) {
-      var on = !!fav[b.dataset.code];
-      b.setAttribute("aria-pressed", on);
-      b.setAttribute("aria-label", on ? "お気に入りから外す" : "お気に入りに追加");
+      b.setAttribute("aria-pressed", !!fav[b.dataset.code]);
+      b.setAttribute("aria-label", "お気に入り");
     });
   }
 
@@ -29,11 +37,14 @@
     if (b) {
       e.preventDefault();
       var c = b.dataset.code;
-      if (fav[c]) { delete fav[c]; toast("お気に入りから外しました"); }
+      var prev = fav[c];
+      var restore = function () { if (prev) fav[c] = prev; else delete fav[c]; save(fav); sync(); if (window.renderFav) window.renderFav(); };
+      if (prev) { delete fav[c]; toast("お気に入りから外しました", restore); }
       else {
         var d = b.dataset;
         fav[c] = { n: d.name, i: d.img, u: d.url, pg: d.page || "", p: +d.price, t: Date.now() };
-        toast("お気に入りに追加しました。値下がりすると、このサイトを開いたときにお知らせします");
+        var first = false; try { first = !localStorage.getItem("pdw-favtip"); localStorage.setItem("pdw-favtip", "1"); } catch (e2) {}
+        toast(first ? "お気に入りに追加しました。値下がりすると、次に開いたときにお知らせします" : "お気に入りに追加しました", restore);
       }
       save(fav); sync(); if (window.renderFav) window.renderFav();
       return;
@@ -198,5 +209,9 @@
   setTop(); window.addEventListener("resize", setTop);
 
   sync(); favNotice(); window.renderFav();
+  document.querySelectorAll("nav.cats").forEach(function (n) {
+    function edge() { n.classList.toggle("fl", n.scrollLeft > 4); n.classList.toggle("fr", n.scrollLeft + n.clientWidth < n.scrollWidth - 4); }
+    n.addEventListener("scroll", edge, { passive: true }); addEventListener("resize", edge); edge(); setTimeout(edge, 300);
+  });
   if (window.__applyTools && !tabs.length) window.__applyTools();
 })();
