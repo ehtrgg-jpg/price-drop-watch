@@ -343,7 +343,7 @@ footer.wrap{margin-top:48px}
 .modes{align-items:flex-start}.modes i{margin-top:.55em}
 .badge.s{background:var(--soft);color:var(--fg)}
 @media(prefers-color-scheme:dark){.media{outline:1px solid rgb(255 255 255/.06);outline-offset:-1px}}
-@container (max-width:300px){.rvw{display:none}}
+
 .list .card .body{container-type:inline-size}
 @media(max-width:720px){.item .media{width:100%;max-width:none;height:auto;aspect-ratio:4/3}}
 .bigprice .price{font-size:32px;font-weight:700;letter-spacing:-.02em}.bigprice .price small{font-size:16px}
@@ -476,6 +476,16 @@ body:not(.list) .grid:not(.list) .meta .lk{align-self:flex-end;margin-top:2px}
 .wr,.save,.was{font-variant-numeric:tabular-nums}
 .card{transition:transform .12s ease}.card:active{transform:scale(.99)}
 @media(prefers-reduced-motion:reduce){.card,.card:active{transition:none;transform:none}}
+
+/* ---- v4.6 星 ---- */
+.shop{display:flex;align-items:center;gap:6px;min-width:0}
+.sn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rvs{display:inline-flex;align-items:center;gap:3px;flex:none;white-space:nowrap}
+.stars{position:relative;display:inline-block;font-size:11px;line-height:1;letter-spacing:1px;color:color-mix(in srgb,var(--muted) 35%,transparent)}
+.stars::before{content:"★★★★★";position:absolute;left:0;top:0;width:var(--r);overflow:hidden;white-space:nowrap;color:#F59E0B}
+.rn{font-size:12px;font-weight:600;color:var(--fg2);font-variant-numeric:tabular-nums}
+.rc{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat .rvs .stars{font-size:14px}.stat .rvs .rn{font-size:15px}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.card:hover,.card:active{transform:none}}
 """
 
@@ -635,6 +645,13 @@ def verdict(it: dict) -> tuple[str, str, str]:
     return ("平常どおり", f"過去30日の平常価格（中央値）は{yen(normal)}です。", "")
 
 
+def stars(avg: float, count: int) -> str:
+    pct = max(0.0, min(100.0, avg / 5 * 100))
+    return (f'<span class="rvs" role="img" aria-label="レビュー平均{avg:g}（{count:,}件）">'
+            f'<span class="stars" style="--r:{pct:.0f}%" aria-hidden="true">★★★★★</span>'
+            f'<span class="rn" aria-hidden="true">{avg:g}</span><span class="rc" aria-hidden="true">({count:,})</span></span>')
+
+
 def num_yen(n: int) -> str:
     return f'{n:,}<small>円</small>'
 
@@ -656,8 +673,7 @@ def card(it: dict, show_rank: bool = True) -> str:
     rk = f'<span class="rk">{it["rank"]}</span>' if show_rank else ""
     was = f'<span class="was">平常 <s>{yen(it["was"])}</s></span>' if drop else ""
     save = f'<span class="save">−{yen(off_yen)}</span>' if drop else ""
-    review = (f'<span class="rvw"> · <span class="rv">★{it["review_avg"]}</span>（{it["review_count"]:,}）</span>'
-              if it.get("review_count") else "")
+    review = stars(it["review_avg"], it["review_count"]) if it.get("review_count") else ""
     label, _, kind = verdict(it)
     amz = amazon_url(it)
     mall = CTX["source"]["mall"].replace("ショッピング", "")
@@ -690,8 +706,8 @@ def card(it: dict, show_rank: bool = True) -> str:
         f'<div class="figs"><span class="price">{num_yen(it["price"])}</span>'
         f'{"<span class=badges>" + "".join(badges) + "</span>" if badges else ""}'
         f'{"" if trend or not links else "<span class=figl>" + "".join(links) + "</span>"}</div>{"<div class=wr>" + was + save + "</div>" if was else ""}'
-        + (f'<div class="meta"><span class="shop">{srcb}{escape(it["shop"])}{review}</span></div>{trend.replace("@@LINKS@@", "".join(links))}'
-           if trend else f'<div class="meta"><span class="shop">{srcb}{escape(it["shop"])}{review}</span>{"".join(links)}</div>') +
+        + (f'<div class="meta"><span class="shop">{srcb}{review}<span class="sn">{escape(it["shop"])}</span></span></div>{trend.replace("@@LINKS@@", "".join(links))}'
+           if trend else f'<div class="meta"><span class="shop">{srcb}{review}<span class="sn">{escape(it["shop"])}</span></span>{"".join(links)}</div>') +
         f'</div></article>'
     )
 
@@ -797,7 +813,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
     if it.get("regular") and current:
         stats.insert(0, ("通常価格（セール中）", yen(it["regular"])))
     if it.get("review_count"):
-        stats.append(("レビュー", f'★{it["review_avg"]}（{it["review_count"]:,}件）'))
+        stats.append(("レビュー", stars(it["review_avg"], it["review_count"])))
     amz = amazon_url(it)
     amz = (f'<a class="btn s" href="{escape(amz)}" target="_blank" rel="sponsored nofollow noopener">Amazonで探す</a>'
            if amz else "")
@@ -1015,7 +1031,7 @@ def build_watch(keep: int) -> tuple[list[dict], dict[str, dict]]:
         obs = (whist["items"].get(it["code"]) or {}).get("obs", [])
         j = truedrop.judge(obs, day, it["price"], prov)
         page_name = f'watch-{it["jan"]}.html'
-        row = dict(it, name=it["label"], listing=it["name"], shop=f'{it["offers"]}件の出品から最安',
+        row = dict(it, name=it["label"], listing=it["name"], shop=f'{CTX["source"]["mall"]}の{it["offers"]}件の出品から最安',
                    judge=j, normal=j["normal"], was=j["normal"] if j["drop"] else None,
                    drop_pct=j["pct"] if j["drop"] else 0, off=j["off"] if j["drop"] else 0, days=j["days"],
                    is_low=j["new_low"], rank_up=0, is_new=False, review_count=0, g="", page=page_name,
