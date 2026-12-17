@@ -149,3 +149,19 @@ class Links(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Seo(unittest.TestCase):
+    def test_indexable(self):
+        self.assertFalse(build.indexable([100, 90, 80]))            # 7日未満
+        self.assertTrue(build.indexable([100] * 6 + [90]))          # 7日・動いた
+        self.assertFalse(build.indexable([100] * 13))               # 動かず14日未満
+        self.assertTrue(build.indexable([100] * 14))                # 動かず14日
+
+    def test_reading(self):
+        self.assertEqual(build.reading([("2026-12-01", 100), ("2026-12-02", 100)]), [])
+        r = build.reading([("2026-12-01", 1000), ("2026-12-02", 1200), ("2026-12-03", 1150)])
+        self.assertIn("最安より150円高く", r[0])
+        self.assertIn("2回", r[1])
+        self.assertTrue(any("値下げとみなしていません" in t for t in r))   # 中央値1,100円より高い
+

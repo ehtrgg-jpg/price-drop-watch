@@ -7,9 +7,10 @@ import re
 import shutil
 import sys
 from datetime import date as Date
-from html import escape
+from html import escape, unescape
 from urllib.parse import urlparse, quote
 from pathlib import Path
+from statistics import median
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import history  # noqa: E402
@@ -19,7 +20,13 @@ import watch  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 SNAP_DIR = ROOT / "data" / "snapshots"
 SITE = ROOT / "site"
-INDEX_MIN_DAYS = 7  # 価格が動いていない商品ページは、この日数の記録が溜まるまで noindex
+INDEX_MIN_DAYS = 7    # 推移ページは、この日数の記録が溜まるまで noindex
+INDEX_FLAT_DAYS = 14  # 価格が一度も動いていない推移ページは、この日数まで noindex
+
+
+def indexable(prices: list[int]) -> bool:
+    """推移ページを検索に出すか。記録が7日以上あり、価格が動いた（または14日以上同じ価格が続いた）ものだけ。"""
+    return len(prices) >= INDEX_MIN_DAYS and (len(set(prices)) >= 2 or len(prices) >= INDEX_FLAT_DAYS)
 
 CSS = """
 :root{--bg:#FAFAFA;--card:#FFFFFF;--fg:#111827;--fg2:#374151;--muted:#6B7280;--line:#E5E7EB;--soft:#F4F4F5;
@@ -214,6 +221,11 @@ td.num{white-space:nowrap}td.r,th.r{text-align:right}.down{color:var(--drop);fon
 .howto{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:4px 16px;margin:32px 0 0;font-size:13px;color:var(--fg2)}
 .howto summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .howto ul{margin:0 0 12px;padding-left:1.2em}.howto li{margin:4px 0}
+.read{margin:8px 0 0;padding-left:1.2em;font-size:14px;line-height:1.8;color:var(--fg2);max-width:720px}.read li{margin:2px 0}
+.flinks a{color:inherit}
+.doc{max-width:720px;font-size:14px;line-height:1.85;color:var(--fg2)}.doc h2{font-size:17px;color:var(--fg);margin:28px 0 6px}
+.doc ol,.doc ul{padding-left:1.3em}.doc li{margin:4px 0}
+.rtbl td,.rtbl th{white-space:nowrap}
 
 footer{border-top:1px solid var(--line);margin-top:40px;padding-top:20px;padding-bottom:8px;color:var(--muted);font-size:12px;line-height:1.7}
 footer .fh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--fg2);font-weight:600;margin-bottom:8px}
@@ -836,6 +848,39 @@ document.querySelectorAll('.chart').forEach(function(c){
 </script>"""
 
 
+def md(d: str) -> str:
+    return f"{int(d[5:7])}/{int(d[8:10])}"
+
+
+def reading(obs: list[tuple[str, int]]) -> list[str]:
+    """観測記録から決まった計算で出す読み取り（AIは使わない）。3日以上の記録があるときだけ。"""
+    if len(obs) < 3:
+        return []
+    prices = [p for _, p in obs]
+    n, cur, lo, hi = len(prices), prices[-1], min(prices), max(prices)
+    out = []
+    if lo == hi:
+        out.append(f"観測した{n}日間、価格は{yen(cur)}のまま変わっていません。")
+        return out
+    if cur == lo:
+        out.append(f"今の{yen(cur)}は、観測した{n}日間で最も安い価格です（最高値より{yen(hi - cur)}安い）。")
+    elif cur == hi:
+        out.append(f"今の{yen(cur)}は、観測した{n}日間で最も高い価格です（最安より{yen(cur - lo)}高い）。")
+    else:
+        out.append(f"今の{yen(cur)}は、観測した{n}日間の最安より{yen(cur - lo)}高く、最高値より{yen(hi - cur)}安い位置です。")
+    changes = [(obs[i][0], prices[i] - prices[i - 1]) for i in range(1, n) if prices[i] != prices[i - 1]]
+    d, diff = changes[-1]
+    out.append(f"価格が変わったのは{len(changes)}回で、最後は{md(d)}の"
+               + (f"{yen(-diff)}の値下がり" if diff < 0 else f"{yen(diff)}の値上がり") + "でした。")
+    out.append(f"最安の{yen(lo)}だった日は、{n}日のうち{prices.count(lo)}日です。")
+    prior = prices[:-1][-truedrop.WINDOW_DAYS:]
+    normal = round(median(prior))
+    if cur < prices[-2] and cur > normal:
+        out.append(f"前回より{yen(prices[-2] - cur)}下がりましたが、それまでの中央値（{yen(normal)}）より高いため、"
+                   "当サイトでは値下げとみなしていません（値上げのあとの値下げの可能性）。")
+    return out
+
+
 def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | None, related: list[dict]) -> str:
     it = h["info"]
     is_watch = it["code"].startswith("jan_")  # 定番品（全店の最安値）
@@ -924,6 +969,8 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
            if len(obs) >= 2 else
            f'<p class="wait day1"><b>観測{len(obs)}日目</b> 平常価格・最安・最高は、2日目から表示します。</p>') +
         f'{ext}</div></div>'
+        + (f'<h2 class="sec">記録から分かること</h2><ul class="read">{"".join(f"<li>{escape(t)}</li>" for t in reading(obs))}</ul>'
+           if reading(obs) else "")
         + ((f'<h2 class="sec">価格の推移</h2><p class="lead">'
             + ("Yahoo!ショッピング全体での、新品・在庫ありの最安値（毎朝1回）。訳あり・保証開始済み・中古などは除いています。"
                if is_watch else "ランキング入りした日に観測した価格（1日1回）。圏外の日は観測していません。") + '</p>'
@@ -1062,6 +1109,7 @@ def page(config: dict, snap: dict, path: str, title: str, description: str, body
 <p>{CTX["source"]["disclaimer"]}商品リンクにはアフィリエイトリンクを含みます。</p>
 {amazon_note}
 {beacon_note}
+<p class="flinks"><a href="report.html">直近7日の値下げレポート</a> ・ <a href="method.html">判定の方法と運営について</a></p>
 </footer>
 <div class="credit wrap">
 {CTX["source"]["credit"]}
@@ -1071,10 +1119,125 @@ def page(config: dict, snap: dict, path: str, title: str, description: str, body
 
 HOWTO = """<details class="howto"><summary>このサイトの見方</summary><ul>
 <li>毎朝、通販サイトの人気ランキングに入った商品の価格と順位を記録しています。</li>
-<li>緑の「−20%」は、<b>同じショップの同じ商品</b>の前回の記録と比べた値下げ率です。青の「▲30位」は前日からの順位の上昇です。</li>
+<li>緑の「−20%」は、<b>同じショップの同じ商品</b>の過去30日の平常価格（中央値）と比べた値下げ率です。青の「▲30位」は前日からの順位の上昇です。</li>
+<li>判定の条件は<a href="method.html">判定の方法</a>に、直近7日の集計は<a href="report.html">値下げレポート</a>にまとめています。</li>
 <li>小さな線は、これまでの価格の動きです。「〇日間で最安」なども、記録した日数の範囲での判定です。</li>
 <li>☆を押すとお気に入りに入ります（この端末のブラウザだけに保存）。次に開いたとき、値下がりしていればお知らせします。</li>
 </ul></details>"""
+
+
+def report_body(snaps: list[dict], hist: dict, names: dict[str, str], data: dict) -> str:
+    """直近7日の集計。各日、前日より下がった商品を「本当の値下げ」「見せかけ」「差が小さい等」に分けて数える。"""
+    recent = snaps[-7:]
+    rows, best = [], {}
+    gcount: dict[str, int] = {}
+    for k, sn in enumerate(recent):
+        d = sn["date"]
+        prov = truedrop.site_days(hist, d) < truedrop.MIN_DAYS
+        seen: dict[str, tuple[dict, str]] = {}
+        for gid, items in sn["genres"].items():
+            for it in items:
+                if it["code"] not in seen or seen[it["code"]][1] == "0":
+                    seen[it["code"]] = (it, gid)
+        down = true = fake = other = 0
+        for code, (it, gid) in seen.items():
+            obs = (hist["items"].get(code) or {}).get("obs", [])
+            prev = [o for o in obs if o["date"] < d]
+            if not prev or it["price"] >= prev[-1]["price"]:
+                continue
+            down += 1
+            j = truedrop.judge(obs, d, it["price"], prov)
+            if j["drop"]:
+                true += 1
+                gcount[gid] = gcount.get(gid, 0) + 1
+                b = best.get(code)
+                if not b or j["pct"] > b["pct"]:
+                    best[code] = {"pct": j["pct"], "off": j["off"], "name": it["name"], "price": it["price"],
+                                  "normal": j["normal"], "date": d, "gid": gid}
+            elif j["normal"] is not None and it["price"] > j["normal"]:
+                fake += 1
+            else:
+                other += 1
+        rows.append((d, len(seen), down, true, fake, other, prov))
+    tot = [sum(r[i] for r in rows) for i in range(2, 6)]
+    prov_any = any(r[6] for r in rows)
+    trs = "".join(f'<tr><td class="num">{md(d)}</td><td class="num r">{n:,}</td><td class="num r">{dn}</td>'
+                  f'<td class="num r"><b>{t}</b></td><td class="num r">{f}</td><td class="num r">{o}</td></tr>'
+                  for d, n, dn, t, f, o, _ in reversed(rows))
+    pages = {it["code"]: it.get("page") for rows_ in data.values() for it in rows_}
+    top = sorted(best.items(), key=lambda kv: -kv[1]["pct"])[:10]
+    tops = "".join(
+        f'<tr><td class="ell">' + (f'<a href="{escape(pages[c])}">{escape(b["name"][:60])}</a>' if pages.get(c)
+                                   else escape(b["name"][:60]))
+        + f'</td><td class="num r">−{b["pct"]}%</td><td class="num r">{yen(b["normal"])}→{yen(b["price"])}</td>'
+          f'<td class="num">{md(b["date"])}</td></tr>' for c, b in top)
+    gl = "".join(f"<li>{escape(names.get(g, g))}：{n}件</li>"
+                 for g, n in sorted(gcount.items(), key=lambda kv: -kv[1]))
+    share = f"{tot[1] / tot[0] * 100:.0f}%" if tot[0] else "—"
+    return (
+        '<div class="hero"><h1>直近7日の値下げレポート</h1>'
+        f'<p>{md(recent[0]["date"])}〜{md(recent[-1]["date"])}の{len(recent)}日分。人気ランキングの商品を毎日記録し、'
+        '前日より値下がりした商品を、当サイトの基準で分けて数えています。</p></div>'
+        '<div class="doc">'
+        f'<p>この期間に前日より値下がりした商品は延べ<b>{tot[0]:,}件</b>。そのうち、平常価格（過去30日の中央値）より'
+        f'本当に安くなったと判定したのは<b>{tot[1]:,}件（{share}）</b>、値下がりしても平常価格より高かった'
+        f'「見せかけの値下げ」の疑いは<b>{tot[2]:,}件</b>でした。</p>'
+        + ('<p>記録がまだ7日分たまっていないため、判定は暫定です（3日以上の記録で判定）。</p>' if prov_any else '')
+        + '</div><h2 class="sec">日ごとの内訳</h2>'
+        '<p class="lead">記録＝その日に記録した商品数、値下がり＝前日より下がった数、本当＝本当の値下げ、見せかけ＝見せかけの疑い</p>'
+        '<div class="tbl rtbl"><table><thead><tr><th>日付</th><th class="r">記録</th><th class="r">値下がり</th>'
+        '<th class="r">本当</th><th class="r">見せかけ</th><th class="r">その他</th></tr></thead>'
+        f'<tbody>{trs}</tbody></table></div>'
+        + (f'<h2 class="sec">値下げ率が大きかった商品</h2><div class="tbl rtbl"><table><thead><tr><th>商品</th>'
+           f'<th class="r">値下げ率</th><th class="r">平常→その日</th><th>日付</th></tr></thead><tbody>{tops}</tbody></table></div>'
+           if tops else '')
+        + (f'<h2 class="sec">ジャンル別の件数</h2><ul class="read">{gl}</ul>' if gl else '')
+        + '<div class="doc"><p>「見せかけの疑い」は、前日より下がっていても、平常価格より高い商品です。'
+          'いったん値上げしてから下げた可能性があります。「差が小さい等」は、平常価格との差が3%未満または100円未満、'
+          'または30日の最安を更新していない商品です。条件の詳細は<a href="method.html">判定の方法</a>をご覧ください。</p></div>'
+    )
+
+
+def method_body(config: dict) -> str:
+    T = truedrop
+    return (
+        '<div class="hero"><h1>判定の方法と運営について</h1>'
+        '<p>このサイトが「本当の値下げ」を選ぶ条件と、データの出どころをまとめています。</p></div><div class="doc">'
+        '<h2>データの集め方</h2><ul>'
+        f'<li>毎朝6時ごろ、{escape(CTX["source"]["mall"])}の公式API（Webサービス）で、ジャンル別の人気ランキングと、'
+        '一部の定番品の新品最安値を取得しています。</li>'
+        '<li>価格は1日1回の記録です。ランキングに入っていない日は記録がありません。</li>'
+        f'<li>記録は{config.get("keep_days", 90)}日分まで保存しています。</li></ul>'
+        '<h2>「本当の値下げ」の条件</h2><p>次をすべて満たす商品だけを「本日の値下げ」に載せています。</p><ol>'
+        f'<li>直近{T.WINDOW_DAYS}日の記録が{T.MIN_DAYS}日分以上ある（サイト全体の記録が{T.MIN_DAYS}日分たまるまでは、'
+        f'{T.PROVISIONAL_MIN_DAYS}日分以上で暫定的に判定）。</li>'
+        f'<li>今日の価格が、過去{T.WINDOW_DAYS}日（今日を除く）の最安以下、または最安との差が1%以内。</li>'
+        f'<li>過去{T.WINDOW_DAYS}日（今日を除く）の価格の中央値を「平常価格」とし、今日の価格が平常価格より'
+        f'{T.MIN_PCT:g}%以上、かつ{T.MIN_YEN}円以上安い。</li>'
+        '<li>前日より下がっていても、平常価格より高い商品は載せません（値上げしてから下げた「見せかけの値下げ」を除くため）。</li></ol>'
+        '<p>判定は決まった計算だけで行い、人の手やAIによる選別はしていません。同じ記録からは、いつも同じ結果になります。</p>'
+        '<h2>載せないもの</h2><ul>'
+        '<li>Amazon・楽天市場の価格は取得も表示もしていません。両サイトへのボタンは、同じ商品を探すための検索リンクです。</li>'
+        '<li>レビューの本文は載せていません（件数と平均の評価だけ）。</li></ul>'
+        '<h2>広告について</h2><p>当サイトは、Yahoo!ショッピング・Amazon・楽天市場のアフィリエイトプログラムに参加しています。'
+        'リンク先で商品が購入されると、当サイトに紹介料が入ることがあります。紹介料の有無は、掲載する商品の選び方には影響しません。</p>'
+        '<h2>運営について</h2><p>個人が運営している、非公式のサイトです。各通販サイトの運営会社とは関係ありません。'
+        '価格・在庫・送料は変わることがあるため、購入の前に必ずリンク先でご確認ください。</p></div>'
+    )
+
+
+def unescape_names(snaps: list[dict]) -> None:
+    """API が返す商品名・店名の HTML 実体参照（&amp; など）を文字に戻す。表示のときに改めてエスケープする。"""
+    for sn in snaps:
+        for items in (sn.get("genres") or {}).values():
+            for it in items:
+                for k in ("name", "shop", "label"):
+                    if isinstance(it.get(k), str):
+                        it[k] = unescape(it[k])
+        for it in sn.get("items") or []:
+            for k in ("name", "shop", "label"):
+                if isinstance(it.get(k), str):
+                    it[k] = unescape(it[k])
 
 
 def build_watch(keep: int) -> tuple[list[dict], dict[str, dict]]:
@@ -1082,6 +1245,7 @@ def build_watch(keep: int) -> tuple[list[dict], dict[str, dict]]:
     wsnaps = [s for s in watch.load_snapshots() if not s.get("sample")]
     if not wsnaps:
         return [], {}
+    unescape_names(wsnaps)
     wsnap = wsnaps[-1]
     whist = history.load(watch.WATCH_HISTORY)
     if not whist or whist.get("updated", "") < wsnap["date"]:
@@ -1120,6 +1284,7 @@ def main() -> int:
         snaps = [s for s in snaps if not s.get("sample")]
     source = snap.get("source", "rakuten")
     snaps = [s for s in snaps if s.get("source", "rakuten") == source]  # 別モールの履歴とは比較しない
+    unescape_names(snaps)
     keep = int(config.get("keep_days", 90))
     hist = history.load()
     if not hist or hist.get("source") != source or hist.get("updated", "") < snap["date"] or snap.get("sample"):
@@ -1236,8 +1401,8 @@ def main() -> int:
         fname = item_filename(code)
         short = h["info"]["name"][:40]
         prices = [o["price"] for o in h["obs"].values()]
-        # 検索に出すのは中身のある商品ページだけ（価格が動いた、または7日以上の記録がある）
-        thin = len(set(prices)) < 2 and len(prices) < INDEX_MIN_DAYS
+        # 検索に出すのは中身のある商品ページだけ（indexable を参照）
+        thin = not indexable(prices)
         today_it = unique.get(code) if h["last_date"] == snap["date"] else None
         g = (today_it or {}).get("g") or next(iter(h["obs"][h["last_date"]]["ranks"]), "")
         rel_pool = [i for i in data.get(g, []) if i["code"] != code]
@@ -1255,7 +1420,7 @@ def main() -> int:
     for code, h in whist_pages.items():
         fname = h["info"]["page"]
         prices = [o["price"] for o in h["obs"].values()]
-        thin = len(set(prices)) < 2 and len(prices) < INDEX_MIN_DAYS
+        thin = not indexable(prices)
         today_it = next((w for w in wrows if w["code"] == code), None)
         related = [w for w in wrows if w["code"] != code][:4]
         label = h["info"]["name"]
@@ -1266,6 +1431,19 @@ def main() -> int:
             image=h["info"].get("image", "")), encoding="utf-8")
         if not thin:
             pages.append(fname)
+
+    # 直近7日の値下げレポート（毎日入れ替わる集計。ここにしかない数字）
+    (SITE / "report.html").write_text(page(
+        config, snap, "report.html", f'直近7日の値下げレポート（{snap["date"]}）｜{config["site_name"]}',
+        "人気ランキングの商品を毎日記録し、前日より下がった商品のうち、平常価格より本当に安くなったものと、"
+        "見せかけの値下げを数えた直近7日の集計。",
+        report_body(snaps, hist, names, data), "", image=hero_img), encoding="utf-8")
+    pages.append("report.html")
+    (SITE / "method.html").write_text(page(
+        config, snap, "method.html", f'判定の方法と運営について｜{config["site_name"]}',
+        "「本当の値下げ」の判定条件、データの出どころ、更新の時刻、当サイトの運営について。",
+        method_body(config), ""), encoding="utf-8")
+    pages.append("method.html")
 
     # お気に入り（端末のブラウザに保存）。検索には出さない
     (SITE / "favorites.html").write_text(page(
