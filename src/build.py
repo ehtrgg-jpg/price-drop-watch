@@ -360,6 +360,8 @@ body:not(.list) .grid:not(.list) .meta .lk{align-self:auto;margin-top:0}
 .trend{display:flex;align-items:center;gap:8px}.trend .lk{margin-left:auto;flex:none}
 .lk{position:relative}.lk::after{content:"";position:absolute;inset:-12px -8px}
 .lk:hover{text-decoration:underline;text-underline-offset:3px}
+.lks{display:inline-flex;align-items:center;gap:12px;flex:none;margin-left:auto}.trend .lks .lk{margin-left:0}
+.lks .lk:has(+.lk) .lt,.lks .lk+.lk .lt{display:none}
 .prt{font-size:12px;color:var(--muted)}
 @media(max-width:560px){.prt{display:none}.hero .eyebrow{display:none}}
 .item h1{font-size:20px;font-weight:700;line-height:1.35;text-wrap:balance;margin-bottom:4px}
@@ -610,6 +612,18 @@ def amazon_url(it: dict) -> str:
     return f'https://www.amazon.co.jp/s?k={quote(q)}&tag={quote(CTX["amazon_tag"])}'
 
 
+def rakuten_url(it: dict) -> str:
+    """楽天市場の検索リンク（楽天アフィリエイト）。JANコードがあれば JAN、なければ商品名の先頭の語句で探す。"""
+    rid = CTX.get("rakuten_id", "")
+    if not rid:
+        return ""
+    q = it.get("jan") or search_words(it.get("name", ""))
+    if not q:
+        return ""
+    target = f"https://search.rakuten.co.jp/search/mall/{quote(q, safe='')}/"
+    return f"https://hb.afl.rakuten.co.jp/hgc/{rid}/?pc={quote(target, safe='')}&link_type=text"
+
+
 STAR = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9 '
         '6.8 19.6l1-5.8L3.6 9.7l5.8-.8z" fill="none" stroke="currentColor" stroke-width="1.8" '
         'stroke-linejoin="round"/></svg>')
@@ -716,8 +730,12 @@ def card(it: dict, show_rank: bool = True) -> str:
     links = []
     if amz:
         links.append(f'<a class="lk" href="{escape(amz)}"{ext} aria-label="Amazonで探す" title="Amazonで探す">Amazon<span class="lt">で探す</span>{ICON["out"]}</a>')
-    elif it.get("page"):
+    rkt = rakuten_url(it)
+    if rkt:
+        links.append(f'<a class="lk" href="{escape(rkt)}"{ext} aria-label="楽天で探す" title="楽天で探す">楽天<span class="lt">で探す</span>{ICON["out"]}</a>')
+    if not links and it.get("page"):
         links.append(f'<a class="lk" href="{escape(mall_url(it["url"]))}"{ext} aria-label="{escape(mall)}で見る" title="{escape(mall)}で見る">{escape(mall)}<span class="lt">で見る</span>{ICON["out"]}</a>')
+    lks = f'<span class="lks">{"".join(links)}</span>' if links else ""
     hint = "価格推移" if it.get("page") else f"{mall}で見る"
     prices = it.get("obs") or []
     show_trend = (len(prices) >= 3 and len(set(prices)) > 1) or kind in ("good", "bad")
@@ -738,9 +756,9 @@ def card(it: dict, show_rank: bool = True) -> str:
         f'<h3 class="title"><a href="{escape(main_href)}"{main_attr}>{escape(it["name"])}</a></h3>'
         f'<div class="figs"><span class="price">{num_yen(it["price"])}</span>'
         f'{"<span class=badges>" + "".join(badges) + "</span>" if badges else ""}'
-        f'{"" if trend or not links else "<span class=figl>" + "".join(links) + "</span>"}</div>{"<div class=wr>" + was + save + "</div>" if was else ""}'
-        + (f'<div class="meta"><span class="shop">{srcb}{review}<span class="sn">{escape(it["shop"])}</span></span></div>{trend.replace("@@LINKS@@", "".join(links))}'
-           if trend else f'<div class="meta"><span class="shop">{srcb}{review}<span class="sn">{escape(it["shop"])}</span></span>{"".join(links)}</div>') +
+        f'{"" if trend or not links else "<span class=figl>" + lks + "</span>"}</div>{"<div class=wr>" + was + save + "</div>" if was else ""}'
+        + (f'<div class="meta"><span class="shop">{srcb}{review}<span class="sn">{escape(it["shop"])}</span></span></div>{trend.replace("@@LINKS@@", lks)}'
+           if trend else f'<div class="meta"><span class="shop">{srcb}{review}<span class="sn">{escape(it["shop"])}</span></span>{lks}</div>') +
         f'</div></article>'
     )
 
@@ -849,6 +867,9 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
     amz = amazon_url(ext_it)
     amz = (f'<a class="btn s" href="{escape(amz)}" target="_blank" rel="sponsored nofollow noopener">Amazonで探す</a>'
            if amz else "")
+    rkt = rakuten_url(ext_it)
+    if rkt:
+        amz += f'<a class="btn s" href="{escape(rkt)}" target="_blank" rel="sponsored nofollow noopener">楽天で探す</a>'
     watch_src = (f'<p class="lead src2">いま最安の出品：{escape(it.get("listing", ""))}</p>' if is_watch else "")
     note = "" if current else (
         f'<p class="empty">この商品は現在ランキング圏外です。表示は {h["last_date"]} 時点の情報です。</p>')
@@ -889,7 +910,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
         f'<div class="btns"><a class="btn p" href="{escape(mall_url(it["url"]))}" target="_blank" rel="sponsored nofollow noopener">'
         f'{CTX["source"]["mall"]}で最新価格を見る</a>{amz}{fav}'
         f'<button class="btn s ico" type="button" data-share aria-label="共有">{ICON["share"]}</button>{favdata}</div>'
-        f'{"<p class=adn>Amazonへのボタンは紹介リンク（広告）です。Amazonの価格は当サイトでは表示していません。</p>" if amz else ""}{revlink}{note}'
+        f'{"<p class=adn>Amazon・楽天へのボタンは紹介リンク（広告）です。両サイトの価格は当サイトでは表示していません。</p>" if amz else ""}{revlink}{note}'
         + (f'<div class="verdict {kind}"><b>{escape(label)}'
            + (f'<span class="dots" role="img" aria-label="{min(len(obs), truedrop.MIN_DAYS)}/{truedrop.MIN_DAYS}日">'
               + "".join(f'<i{" class=on" if k < len(obs) else ""}></i>' for k in range(truedrop.MIN_DAYS))
@@ -992,6 +1013,9 @@ def page(config: dict, snap: dict, path: str, title: str, description: str, body
                    "「Amazon」のボタンはAmazonの検索結果へのリンクで、同一商品が見つからない場合があります。"
                    "Amazonの価格は当サイトでは取得・表示していません。</p>"
                    if CTX["amazon_tag"] else "")
+    if CTX.get("rakuten_id"):
+        amazon_note += ("<p>当サイトは楽天アフィリエイトを利用しています。「楽天」のボタンは楽天市場の検索結果へのリンクで、"
+                        "同一商品が見つからない場合があります。</p>")
     ads = ""
     if config.get("adsense_client"):
         ads = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
@@ -1106,7 +1130,7 @@ def main() -> int:
     data = analyze(snaps, hist, provisional)
     names = {g["id"]: g["name"] for g in config["genres"][source]}
     names.update(snap.get("genre_names") or {})  # APIが返した正式なカテゴリ名を優先
-    CTX.update(amazon_tag=config.get("amazon_tag", ""), vc_referral=config.get("vc_referral", ""), source=SOURCES[source], names=names)
+    CTX.update(amazon_tag=config.get("amazon_tag", ""), vc_referral=config.get("vc_referral", ""), rakuten_id=config.get("rakuten_id", ""), source=SOURCES[source], names=names)
 
     all_hist = build_history(snaps)
     # 2日以上観測できた商品だけ価格推移ページを作る（1日分だけの薄いページを出さない）

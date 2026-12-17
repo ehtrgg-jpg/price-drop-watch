@@ -105,6 +105,18 @@ class History(unittest.TestCase):
 
 
 class Links(unittest.TestCase):
+    def test_rakuten_search_link(self):
+        old = build.CTX.get("rakuten_id", "")
+        try:
+            build.CTX["rakuten_id"] = ""
+            self.assertEqual(build.rakuten_url({"jan": "4901234567894"}), "")
+            build.CTX["rakuten_id"] = "aaaaaaaa.bbbbbbbb.cccccccc.dddddddd"
+            u = build.rakuten_url({"jan": "4901234567894"})
+            self.assertTrue(u.startswith("https://hb.afl.rakuten.co.jp/hgc/aaaaaaaa.bbbbbbbb.cccccccc.dddddddd/?pc="))
+            self.assertIn("search.rakuten.co.jp%2Fsearch%2Fmall%2F4901234567894", u)
+        finally:
+            build.CTX["rakuten_id"] = old
+
     def test_yahoo_links_wrapped_only_when_set(self):
         u = "https://store.shopping.yahoo.co.jp/dress/dress-134.html"
         old = build.CTX.get("vc_referral", "")
