@@ -82,6 +82,7 @@ python -m http.server 8000 --directory site      # ローカル確認
 | `RAKUTEN_APP_ID` / `RAKUTEN_AFFILIATE_ID` / `RAKUTEN_ACCESS_KEY` / `RAKUTEN_API_URL` | △ | `source` を `rakuten` にする場合のみ |
 
 AmazonのトラッキングIDはリンクに含まれる公開情報なので `config.json` の `amazon_tag` に置く。
+バリューコマース（2026-12 から NAINS AFFILIATE に改名）の紹介リンクも公開情報なので、承認後に `config.json` の `vc_referral`（`https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=..&pid=..&vc_url=` の形）に置く。設定すると `build.py` の `mall_url()` が全ページの Yahoo! へのリンク（古い記録のものも含む）を紹介リンクで包む。空なら何も変わらない。2026-12-17 にオーナーが申し込み済み、審査待ち。
 
 ## 3. 絶対ルール
 

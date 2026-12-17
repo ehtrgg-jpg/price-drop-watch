@@ -105,6 +105,20 @@ class History(unittest.TestCase):
 
 
 class Links(unittest.TestCase):
+    def test_yahoo_links_wrapped_only_when_set(self):
+        u = "https://store.shopping.yahoo.co.jp/dress/dress-134.html"
+        old = build.CTX.get("vc_referral", "")
+        try:
+            build.CTX["vc_referral"] = ""
+            self.assertEqual(build.mall_url(u), u)
+            build.CTX["vc_referral"] = "https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=1&pid=2&vc_url="
+            w = build.mall_url(u)
+            self.assertTrue(w.startswith("https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=1&pid=2&vc_url=https%3A%2F%2Fstore"))
+            self.assertEqual(build.mall_url(w), w)  # 二重に包まない
+            self.assertEqual(build.mall_url("https://www.amazon.co.jp/s?k=x"), "https://www.amazon.co.jp/s?k=x")
+        finally:
+            build.CTX["vc_referral"] = old
+
     def test_amazon_search_urls(self):
         old = build.CTX["amazon_tag"]
         build.CTX["amazon_tag"] = "tag-22"

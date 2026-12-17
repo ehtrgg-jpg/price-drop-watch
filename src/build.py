@@ -8,7 +8,7 @@ import shutil
 import sys
 from datetime import date as Date
 from html import escape
-from urllib.parse import quote
+from urllib.parse import urlparse, quote
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -587,6 +587,18 @@ def search_words(name: str, n: int = 4) -> str:
     return " ".join(words[:n]) or name[:30]
 
 
+def mall_url(url: str) -> str:
+    """Yahoo!ショッピングへのリンクを、バリューコマース（NAINS AFFILIATE）の紹介リンクで包む。
+    config.json の vc_referral（...referral?sid=..&pid=..&vc_url= の形）が空なら、そのまま返す。"""
+    base = CTX.get("vc_referral", "")
+    if not base or not url or "valuecommerce" in url:
+        return url
+    host = urlparse(url).netloc
+    if not host.endswith("shopping.yahoo.co.jp"):
+        return url
+    return base + quote(url, safe="")
+
+
 def amazon_url(it: dict) -> str:
     """Amazonの検索リンク。JANコードがあれば JAN、なければ商品名の先頭の語句で探す。
     Amazonの価格は取得・表示しない（APIなしでの掲載は規約違反）。"""
@@ -691,7 +703,7 @@ def card(it: dict, show_rank: bool = True) -> str:
     rk = f'<span class="rk">{it["rank"]}</span>' if show_rank else ""
     was = f'<span class="was">平常 <s>{yen(it["was"])}</s></span>' if drop else ""
     save = f'<span class="save">−{yen(off_yen)}</span>' if drop else ""
-    review = (f'<a class="rvl" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener" '
+    review = (f'<a class="rvl" href="{escape(mall_url(it["url"]))}" target="_blank" rel="sponsored nofollow noopener" '
               f'aria-label="{escape(CTX["source"]["mall"])}でレビューを読む（平均{it["review_avg"]:g}、{it["review_count"]:,}件）" '
               f'title="{escape(CTX["source"]["mall"])}でレビューを読む">{stars(it["review_avg"], it["review_count"])}</a>'
               if it.get("review_count") else "")
@@ -700,12 +712,12 @@ def card(it: dict, show_rank: bool = True) -> str:
     mall = CTX["source"]["mall"].replace("ショッピング", "")
     ext = ' target="_blank" rel="sponsored nofollow noopener"'
     # カード全体のタップ先：推移ページがあればそこ、なければ商品ページ（外部）
-    main_href, main_attr = (it["page"], "") if it.get("page") else (it["url"], ext)
+    main_href, main_attr = (it["page"], "") if it.get("page") else (mall_url(it["url"]), ext)
     links = []
     if amz:
         links.append(f'<a class="lk" href="{escape(amz)}"{ext} aria-label="Amazonで探す" title="Amazonで探す">Amazon<span class="lt">で探す</span>{ICON["out"]}</a>')
     elif it.get("page"):
-        links.append(f'<a class="lk" href="{escape(it["url"])}"{ext} aria-label="{escape(mall)}で見る" title="{escape(mall)}で見る">{escape(mall)}<span class="lt">で見る</span>{ICON["out"]}</a>')
+        links.append(f'<a class="lk" href="{escape(mall_url(it["url"]))}"{ext} aria-label="{escape(mall)}で見る" title="{escape(mall)}で見る">{escape(mall)}<span class="lt">で見る</span>{ICON["out"]}</a>')
     hint = "価格推移" if it.get("page") else f"{mall}で見る"
     prices = it.get("obs") or []
     show_trend = (len(prices) >= 3 and len(set(prices)) > 1) or kind in ("good", "bad")
@@ -716,7 +728,7 @@ def card(it: dict, show_rank: bool = True) -> str:
              f'data-g="{escape(it.get("g", ""))}" data-q="{escape((it["name"] + " " + it["shop"]).lower())}"')
     fav = (f'<button class="fav" type="button" aria-pressed="false" aria-label="お気に入りに追加" '
            f'data-code="{escape(it["code"])}" data-name="{escape(it["name"][:80])}" data-img="{escape(it["image"])}" '
-           f'data-url="{escape(it["url"])}" data-page="{escape(it.get("page") or "")}" data-price="{it["price"]}">'
+           f'data-url="{escape(mall_url(it["url"]))}" data-page="{escape(it.get("page") or "")}" data-price="{it["price"]}">'
            f'{STAR}</button>')
     srcb = ("" if "件の出品から最安" in it["shop"] else f'<span class="src">{escape(CTX["source"]["mall"].replace("ショッピング", ""))}</span>')
     return (
@@ -831,7 +843,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
     ]
     if it.get("regular") and current:
         stats.insert(0, ("通常価格（セール中）", yen(it["regular"])))
-    revlink = (f'<a class="revlink" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
+    revlink = (f'<a class="revlink" href="{escape(mall_url(it["url"]))}" target="_blank" rel="sponsored nofollow noopener">'
                f'{stars(it["review_avg"], it["review_count"])}<span class="rvt">レビューを読む</span>{ICON["out"]}</a>'
                if it.get("review_count") else "")
     amz = amazon_url(ext_it)
@@ -852,7 +864,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
                     f'<td class="num r">{diff_s}</td><td class="ell" title="{escape(ranks)}">{escape(ranks)}</td></tr>')
     fav = f'<button class="btn s ico" type="button" data-favbtn aria-label="お気に入り">{STAR}<span class="vh">お気に入り</span></button>'
     favdata = (f'<button class="fav" hidden type="button" aria-pressed="false" data-code="{escape(it["code"])}" '
-               f'data-name="{escape(it["name"][:80])}" data-img="{escape(it["image"])}" data-url="{escape(it["url"])}" '
+               f'data-name="{escape(it["name"][:80])}" data-img="{escape(it["image"])}" data-url="{escape(mall_url(it["url"]))}" '
                f'data-page="{item_filename(it["code"])}" data-price="{prices[-1]}"></button>')
     gid = "" if is_watch else (it_today or {}).get("g") or next(iter(h["obs"][obs[-1][0]]["ranks"]), "")
     crumb = ('<p class="crumb"><a href="index.html">トップ</a> › <a href="index.html#watch">定番品の最安値</a> › 価格推移</p>'
@@ -874,7 +886,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
         f'<h1>{escape(it["name"])}</h1>'
         f'<div class="bigprice"><span class="price">{num_yen(prices[-1])}</span>{was}{save}</div>'
         f'<p class="shop">{escape(it["shop"])}</p>{watch_src}'
-        f'<div class="btns"><a class="btn p" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
+        f'<div class="btns"><a class="btn p" href="{escape(mall_url(it["url"]))}" target="_blank" rel="sponsored nofollow noopener">'
         f'{CTX["source"]["mall"]}で最新価格を見る</a>{amz}{fav}'
         f'<button class="btn s ico" type="button" data-share aria-label="共有">{ICON["share"]}</button>{favdata}</div>'
         f'{"<p class=adn>Amazonへのボタンは紹介リンク（広告）です。Amazonの価格は当サイトでは表示していません。</p>" if amz else ""}{revlink}{note}'
@@ -1094,7 +1106,7 @@ def main() -> int:
     data = analyze(snaps, hist, provisional)
     names = {g["id"]: g["name"] for g in config["genres"][source]}
     names.update(snap.get("genre_names") or {})  # APIが返した正式なカテゴリ名を優先
-    CTX.update(amazon_tag=config.get("amazon_tag", ""), source=SOURCES[source], names=names)
+    CTX.update(amazon_tag=config.get("amazon_tag", ""), vc_referral=config.get("vc_referral", ""), source=SOURCES[source], names=names)
 
     all_hist = build_history(snaps)
     # 2日以上観測できた商品だけ価格推移ページを作る（1日分だけの薄いページを出さない）
