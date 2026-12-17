@@ -984,6 +984,12 @@ def page(config: dict, snap: dict, path: str, title: str, description: str, body
     if config.get("adsense_client"):
         ads = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
                f'?client={escape(config["adsense_client"])}" crossorigin="anonymous"></script>')
+    beacon, beacon_note = "", ""
+    if config.get("cf_beacon_token"):
+        beacon = ("<script defer src=\"https://static.cloudflareinsights.com/beacon.min.js\" "
+                  f"data-cf-beacon='{{\"token\": \"{escape(config['cf_beacon_token'])}\"}}'></script>")
+        beacon_note = ("<p>アクセス数の把握に Cloudflare Web Analytics を使っています。"
+                       "Cookie は使わず、個人を特定する情報は集めていません。</p>")
     sample = '<p class="empty">これはサンプルデータによるテスト表示です。</p>' if snap.get("sample") else ""
     url = f'{config["base_url"].rstrip("/")}/{path}'
     og_img = f'<meta property="og:image" content="{escape(image)}">' if image else ""
@@ -1019,10 +1025,11 @@ def page(config: dict, snap: dict, path: str, title: str, description: str, body
 <p>「値下げ」「最安」は当サイトが毎日1回、同じショップの同じ商品を観測した範囲での比較であり、実際の最安値を保証するものではありません。</p>
 <p>{CTX["source"]["disclaimer"]}商品リンクにはアフィリエイトリンクを含みます。</p>
 {amazon_note}
+{beacon_note}
 </footer>
 <div class="credit wrap">
 {CTX["source"]["credit"]}
-</div></body></html>
+</div>{beacon}</body></html>
 """
 
 
