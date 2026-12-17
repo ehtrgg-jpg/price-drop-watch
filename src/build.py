@@ -469,6 +469,13 @@ body:not(.list) .grid:not(.list) .meta .lk{align-self:flex-end;margin-top:2px}
 .figs .badges{display:inline-flex;flex-wrap:nowrap;gap:4px;min-height:0;margin-left:auto;align-self:center}
 .figs{flex-wrap:nowrap;align-items:center}
 .figs .price{flex:none}
+
+/* ---- v4.5 ---- */
+.vsame{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--fg2)}
+.verdict .vsame b{display:inline;font-size:inherit;color:var(--fg);margin-left:4px;font-variant-numeric:tabular-nums}
+.wr,.save,.was{font-variant-numeric:tabular-nums}
+.card{transition:transform .12s ease}.card:active{transform:scale(.99)}
+@media(prefers-reduced-motion:reduce){.card,.card:active{transition:none;transform:none}}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.card:hover,.card:active{transform:none}}
 """
 
@@ -822,6 +829,10 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
     elif related:
         rel = (f'<h2 class="sec">同じジャンルの値下げ・人気商品</h2><p class="lead">{escape(names.get(gid, gid))}</p>'
                f'<div class="grid">{"".join(card(r, False) for r in related)}</div>')
+    same = len(obs) >= 2 and min(prices) == max(prices)
+    same_txt = (f'{int(obs[0][0][5:7])}/{int(obs[0][0][8:10])}〜{int(obs[-1][0][5:7])}/{int(obs[-1][0][8:10])}'
+                f' ずっと<b>{yen(prices[-1])}</b>（{len(obs)}日）') if same else ""
+    merged = same and row_has_verdict
     return (
         f'{crumb}<div class="item"><div class="media">{img}</div><div>'
         f'<h1>{escape(it["name"])}</h1>'
@@ -836,7 +847,8 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
               + "".join(f'<i{" class=on" if k < len(obs) else ""}></i>' for k in range(truedrop.MIN_DAYS))
               + f'<span>{min(len(obs), truedrop.MIN_DAYS)}/{truedrop.MIN_DAYS}日</span></span>'
               if "判定待ち" in label else "")
-           + f'</b>{escape(expl)}</div>' if row_has_verdict else "")
+           + f'</b>{escape(expl)}' + (f'<span class="vsame">{same_txt}</span>' if merged else "") + '</div>'
+           if row_has_verdict else "")
         + (f'<div class="stats">{"".join(f"<div class=stat><b>{v}</b><span>{escape(k)}</span></div>" for k, v in stats)}</div>'
            if len(obs) >= 2 and min(prices) != max(prices) else
            ("" if row_has_verdict else f'<p class="wait day1"><b>観測{len(obs)}日・価格の変動なし</b> この間ずっと{yen(prices[-1])}でした。</p>')
@@ -847,11 +859,10 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
             + ("Yahoo!ショッピング全体での、新品・在庫ありの最安値（毎朝1回）。訳あり・保証開始済み・中古などは除いています。"
                if is_watch else "ランキング入りした日に観測した価格（1日1回）。圏外の日は観測していません。") + '</p>'
             + price_chart(obs)) if len(obs) >= 3 and min(prices) != max(prices) else "") +
-        f'<h2 class="sec">観測記録</h2>{"<p class=lead>新しい順</p>" if len(obs) >= 2 and min(prices) != max(prices) else ""}'
-        + (f'<p class="same">{int(obs[0][0][5:7])}/{int(obs[0][0][8:10])}〜{int(obs[-1][0][5:7])}/{int(obs[-1][0][8:10])}'
-           f' ずっと<b>{yen(prices[-1])}</b>（{len(obs)}日）</p>' if len(obs) >= 2 and min(prices) == max(prices) else
+        ("" if merged else f'<h2 class="sec">観測記録</h2>{"<p class=lead>新しい順</p>" if len(obs) >= 2 and min(prices) != max(prices) else ""}'
+        + (f'<p class="same">{same_txt}</p>' if same else
         f'<div class="tbl"><table><thead><tr><th>日付</th><th class="r">価格</th><th class="r">前回比</th><th>{"最安のお店" if is_watch else "順位"}</th></tr></thead>'
-        f'<tbody>{"".join(rows)}</tbody></table></div>') + f'{rel}{CHART_JS}{FAVBTN_JS}'
+        f'<tbody>{"".join(rows)}</tbody></table></div>')) + f'{rel}{CHART_JS}{FAVBTN_JS}'
     )
 
 
