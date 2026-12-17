@@ -385,6 +385,7 @@ body:not(.list) .grid:not(.list) .meta .lk{display:none}
 .src2{font-size:13px;color:var(--fg2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:560px){table td:nth-child(3),table th:nth-child(3){width:3.5em}}
 .item p.shop{margin-top:6px}.item .src2{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.lk .lt{display:none}.list .lk .lt{display:inline;margin-left:-4px}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.card:hover,.card:active{transform:none}}
 """
 
@@ -530,7 +531,7 @@ def verdict(it: dict) -> tuple[str, str, str]:
     j = it.get("judge") or {}
     p, normal, days = it["price"], j.get("normal"), j.get("days", len(it.get("obs") or [1]))
     if j.get("drop"):
-        return ("30日の最安を更新",
+        return ("最安を更新",
                 f"過去30日の平常価格（中央値）{yen(normal)}より{yen(j['off'])}安く、30日の最安も更新しています。", "good")
     if normal is None:
         return (f"観測{days}日目", "まだ比べられる記録がありません。", "")
@@ -577,7 +578,7 @@ def card(it: dict, show_rank: bool = True) -> str:
     main_href, main_attr = (it["page"], "") if it.get("page") else (it["url"], ext)
     links = []
     if amz:
-        links.append(f'<a class="lk" href="{escape(amz)}"{ext} aria-label="Amazonで探す" title="Amazonで探す">Amazon{ICON["out"]}</a>')
+        links.append(f'<a class="lk" href="{escape(amz)}"{ext} aria-label="Amazonで探す" title="Amazonで探す">Amazon<span class="lt">で探す</span>{ICON["out"]}</a>')
     elif it.get("page"):
         links.append(f'<a class="lk" href="{escape(it["url"])}"{ext} aria-label="{escape(mall)}で見る" title="{escape(mall)}で見る">{escape(mall)}{ICON["out"]}</a>')
     hint = "価格推移" if it.get("page") else f"{mall}で見る"
