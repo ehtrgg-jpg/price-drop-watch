@@ -463,6 +463,12 @@ body:not(.list) .grid:not(.list) .meta .shop{min-width:0;overflow:hidden;text-ov
 body:not(.list) .grid:not(.list) .meta .lk{align-self:flex-end;margin-top:2px}
 .item .media img{view-transition-name:pimg}
 ::view-transition-group(pimg){animation-duration:.2s}
+
+/* ---- v4.4 5段のカード ---- */
+.card .title{padding-right:36px;margin-top:0}
+.figs .badges{display:inline-flex;flex-wrap:nowrap;gap:4px;min-height:0;margin-left:auto;align-self:center}
+.figs{flex-wrap:nowrap;align-items:center}
+.figs .price{flex:none}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.card:hover,.card:active{transform:none}}
 """
 
@@ -672,9 +678,10 @@ def card(it: dict, show_rank: bool = True) -> str:
     return (
         f'<article class="card" {attrs}>'
         f'<div class="media"><a class="ml" href="{escape(main_href)}"{main_attr} tabindex="-1" aria-hidden="true">{img}</a>{rk}</div>'
-        f'<div class="body">{fav}<div class="badges">{"".join(badges)}</div>'
+        f'<div class="body">{fav}'
         f'<h3 class="title"><a href="{escape(main_href)}"{main_attr}>{escape(it["name"])}</a></h3>'
         f'<div class="figs"><span class="price">{num_yen(it["price"])}</span>'
+        f'{"<span class=badges>" + "".join(badges) + "</span>" if badges else ""}'
         f'{"" if trend or not links else "<span class=figl>" + "".join(links) + "</span>"}</div>{"<div class=wr>" + was + save + "</div>" if was else ""}'
         + (f'<div class="meta"><span class="shop">{srcb}{escape(it["shop"])}{review}</span></div>{trend.replace("@@LINKS@@", "".join(links))}'
            if trend else f'<div class="meta"><span class="shop">{srcb}{escape(it["shop"])}{review}</span>{"".join(links)}</div>') +
