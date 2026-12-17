@@ -510,6 +510,8 @@ body:not(.list) .grid:not(.list) .meta .lk{align-self:flex-end;margin-top:2px}
 .rvl{position:relative;z-index:2;display:inline-flex;flex:none;text-decoration:none;color:inherit;border-radius:4px}
 .rvl::after{content:"";position:absolute;inset:-14px -6px}
 .rvl:hover .rn{text-decoration:underline}
+.fav[hidden]{display:none!important}
+html,body{overflow-x:clip}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.card:hover,.card:active{transform:none}}
 """
 
