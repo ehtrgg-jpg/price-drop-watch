@@ -503,6 +503,13 @@ body:not(.list) .grid:not(.list) .meta .lk{align-self:flex-end;margin-top:2px}
  .cdlist a.on{background:var(--fg);color:var(--bg);font-weight:600}
 }
 @media(max-width:720px) and (prefers-reduced-motion:reduce){.catdd summary svg{transition:none}}
+.revlink{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;color:var(--fg)}
+.revlink .stars{font-size:14px}.revlink .rn{font-size:14px}
+.revlink .rvt{margin-left:auto;font-size:12px;color:var(--fg2);white-space:nowrap}.revlink svg{width:12px;height:12px;color:var(--muted);flex:none}
+.revlink:hover .rvt{color:var(--fg);text-decoration:underline}
+.rvl{position:relative;z-index:2;display:inline-flex;flex:none;text-decoration:none;color:inherit;border-radius:4px}
+.rvl::after{content:"";position:absolute;inset:-14px -6px}
+.rvl:hover .rn{text-decoration:underline}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.card:hover,.card:active{transform:none}}
 """
 
@@ -690,7 +697,10 @@ def card(it: dict, show_rank: bool = True) -> str:
     rk = f'<span class="rk">{it["rank"]}</span>' if show_rank else ""
     was = f'<span class="was">平常 <s>{yen(it["was"])}</s></span>' if drop else ""
     save = f'<span class="save">−{yen(off_yen)}</span>' if drop else ""
-    review = stars(it["review_avg"], it["review_count"]) if it.get("review_count") else ""
+    review = (f'<a class="rvl" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener" '
+              f'aria-label="{escape(CTX["source"]["mall"])}でレビューを読む（平均{it["review_avg"]:g}、{it["review_count"]:,}件）" '
+              f'title="{escape(CTX["source"]["mall"])}でレビューを読む">{stars(it["review_avg"], it["review_count"])}</a>'
+              if it.get("review_count") else "")
     label, _, kind = verdict(it)
     amz = amazon_url(it)
     mall = CTX["source"]["mall"].replace("ショッピング", "")
@@ -829,8 +839,9 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
     ]
     if it.get("regular") and current:
         stats.insert(0, ("通常価格（セール中）", yen(it["regular"])))
-    if it.get("review_count"):
-        stats.append(("レビュー", stars(it["review_avg"], it["review_count"])))
+    revlink = (f'<a class="revlink" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
+               f'{stars(it["review_avg"], it["review_count"])}<span class="rvt">レビューを読む</span>{ICON["out"]}</a>'
+               if it.get("review_count") else "")
     amz = amazon_url(it)
     amz = (f'<a class="btn s" href="{escape(amz)}" target="_blank" rel="sponsored nofollow noopener">Amazonで探す</a>'
            if amz else "")
@@ -874,7 +885,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
         f'<div class="btns"><a class="btn p" href="{escape(it["url"])}" target="_blank" rel="sponsored nofollow noopener">'
         f'{CTX["source"]["mall"]}で最新価格を見る</a>{amz}{fav}'
         f'<button class="btn s ico" type="button" data-share aria-label="共有">{ICON["share"]}</button>{favdata}</div>'
-        f'{"<p class=adn>Amazonへのボタンは紹介リンク（広告）です。Amazonの価格は当サイトでは表示していません。</p>" if amz else ""}{note}'
+        f'{"<p class=adn>Amazonへのボタンは紹介リンク（広告）です。Amazonの価格は当サイトでは表示していません。</p>" if amz else ""}{revlink}{note}'
         + (f'<div class="verdict {kind}"><b>{escape(label)}'
            + (f'<span class="dots" role="img" aria-label="{min(len(obs), truedrop.MIN_DAYS)}/{truedrop.MIN_DAYS}日">'
               + "".join(f'<i{" class=on" if k < len(obs) else ""}></i>' for k in range(truedrop.MIN_DAYS))
