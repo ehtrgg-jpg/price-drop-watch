@@ -82,6 +82,8 @@ python -m http.server 8000 --directory site      # ローカル確認
 | `RAKUTEN_APP_ID` / `RAKUTEN_AFFILIATE_ID` / `RAKUTEN_ACCESS_KEY` / `RAKUTEN_API_URL` | △ | `source` を `rakuten` にする場合のみ |
 
 AmazonのトラッキングIDはリンクに含まれる公開情報なので `config.json` の `amazon_tag` に置く。
+
+**Amazon の規約の危険（2026-12-18 確認、オーナーが承知のうえで残す決定）**：参加要件 第6条(y) は「甲が別途合意しない限り」サイトに価格の記録や通知の機能を禁じ、第6条(z) は Amazon 以外の店の商品の宣伝に Amazon の仕組みを使うことを禁じている。このサイトは両方に当たりうる。Amazon の未払い報酬が月3,000円を超えたら、外すか Amazon に確かめるかをオーナーに決め直してもらう。詳しくは `../docs/monetization_options_2026-12.md`。
 バリューコマース（2026-12 から NAINS AFFILIATE に改名）の紹介リンクも公開情報なので、承認後に `config.json` の `vc_referral`（`https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=..&pid=..&vc_url=` の形）に置く。設定すると `build.py` の `mall_url()` が全ページの Yahoo! へのリンク（古い記録のものも含む）を紹介リンクで包む。空なら何も変わらない。2026-12-17 にオーナーが申し込み済み、審査待ち（サイトID 3793309、Yahoo!ショッピング（プログラム 2136156）とは提携済み、MyLink の pid 892779069）。入れる値は `https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=3793309&pid=892779069&vc_url=`。**審査が通るまで入れない**：審査中はこのリンクが商品ページではなく NAINS AFFILIATE の宣伝ページに飛ぶ（2026-12-17 に確認）。入れる前に、商品ページに着くことを1回確かめる。
 
 ## 3. 絶対ルール
