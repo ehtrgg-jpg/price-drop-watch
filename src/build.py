@@ -486,6 +486,23 @@ body:not(.list) .grid:not(.list) .meta .lk{align-self:flex-end;margin-top:2px}
 .rn{font-size:12px;font-weight:600;color:var(--fg2);font-variant-numeric:tabular-nums}
 .rc{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
 .stat .rvs .stars{font-size:14px}.stat .rvs .rn{font-size:15px}
+
+/* ---- v4.7 スマホのジャンルは開く一覧 ---- */
+.catdd{display:none}
+@media(max-width:720px){
+ .navwrap{display:none}
+ .catdd{display:block;position:relative;padding:0 0 10px}
+ .catdd summary{list-style:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:14px}
+ .catdd summary::-webkit-details-marker{display:none}
+ .cdl{font-size:12px;color:var(--muted)}
+ .cdv{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .catdd summary svg{width:16px;height:16px;color:var(--muted);transform:rotate(90deg);transition:transform .15s}
+ .catdd[open] summary svg{transform:rotate(-90deg)}
+ .cdlist{position:absolute;left:0;right:0;top:50px;z-index:40;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;max-height:min(70vh,520px);overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 32px rgb(0 0 0/.14)}
+ .cdlist a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--fg);font-size:13px;background:var(--bg)}
+ .cdlist a.on{background:var(--fg);color:var(--bg);font-weight:600}
+}
+@media(max-width:720px) and (prefers-reduced-motion:reduce){.catdd summary svg{transition:none}}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.card:hover,.card:active{transform:none}}
 """
 
@@ -953,6 +970,9 @@ def page(config: dict, snap: dict, path: str, title: str, description: str, body
         if gid in snap["genres"]:
             on = ' class="on" aria-current="page"' if active == gid else ""
             links.append(f'<a href="genre-{gid}.html"{on}>{escape(name)}</a>')
+    cur = "値下げ・急上昇" if active == "index" else CTX["names"].get(active, "ジャンルを選ぶ")
+    catdd = (f'<details class="catdd"><summary><span class="cdl">ジャンル</span><span class="cdv">{escape(cur)}</span>'
+             f'{ICON["chev"]}</summary><nav class="cdlist" aria-label="ジャンル">{"".join(links)}</nav></details>')
     amazon_note = ("<p>Amazonのアソシエイトとして、当サイトは適格販売により収入を得ています。"
                    "「Amazon」のボタンはAmazonの検索結果へのリンクで、同一商品が見つからない場合があります。"
                    "Amazonの価格は当サイトでは取得・表示していません。</p>"
@@ -986,7 +1006,7 @@ def page(config: dict, snap: dict, path: str, title: str, description: str, body
 <div class="bar"><a class="logo" href="index.html">{LOGO}<span>{escape(config["site_name"])}</span></a>
 <div class="hdr-meta">{status}<a class="prl" href="#pr" title="当サイトはアフィリエイト広告を利用しています">PR</a><span class="prt">アフィリエイト広告を含みます</span>
 <a class="favlink" href="favorites.html" aria-label="お気に入り">{STAR}<span class="num" data-favcount>0</span></a></div></div>
-<div class="navwrap"><nav class="cats" aria-label="ジャンル">{"".join(links)}</nav><button class="navnext" type="button" aria-label="ほかのジャンルを表示" hidden>{ICON["chev"]}</button></div></div></header>
+{catdd}<div class="navwrap"><nav class="cats" aria-label="ジャンル">{"".join(links)}</nav><button class="navnext" type="button" aria-label="ほかのジャンルを表示" hidden>{ICON["chev"]}</button></div></div></header>
 <main class="wrap">
 <p class="substatus">{status}<span>毎朝6時更新 ・ 広告を含みます</span></p>
 {sample}{body}</main>

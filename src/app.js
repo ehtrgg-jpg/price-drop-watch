@@ -217,6 +217,13 @@
     if (img && !matchMedia("(prefers-reduced-motion: reduce)").matches) img.style.viewTransitionName = "pimg";
   });
   addEventListener("pageshow", function () { document.querySelectorAll(".card .media img").forEach(function (i) { i.style.viewTransitionName = ""; }); });
+  // ジャンルの一覧：外を押すか Esc で閉じる
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll("details.catdd[open]").forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") document.querySelectorAll("details.catdd[open]").forEach(function (d) { d.open = false; d.querySelector("summary").focus(); });
+  });
   document.querySelectorAll("nav.cats").forEach(function (n) {
     function edge() { n.classList.toggle("fl", n.scrollLeft > 4); n.classList.toggle("fr", n.scrollLeft + n.clientWidth < n.scrollWidth - 4); }
     n.addEventListener("scroll", edge, { passive: true }); addEventListener("resize", edge); edge(); setTimeout(edge, 300);
