@@ -209,6 +209,14 @@
   setTop(); window.addEventListener("resize", setTop);
 
   sync(); favNotice(); window.renderFav();
+  // 押したカードの画像だけに名前を付け、推移ページの画像へつなぐ（同じ名前が2つあると遷移が無効になるため）
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest(".card .title a, .card .ml");
+    if (!a || a.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var img = a.closest(".card").querySelector(".media img");
+    if (img && !matchMedia("(prefers-reduced-motion: reduce)").matches) img.style.viewTransitionName = "pimg";
+  });
+  addEventListener("pageshow", function () { document.querySelectorAll(".card .media img").forEach(function (i) { i.style.viewTransitionName = ""; }); });
   document.querySelectorAll("nav.cats").forEach(function (n) {
     function edge() { n.classList.toggle("fl", n.scrollLeft > 4); n.classList.toggle("fr", n.scrollLeft + n.clientWidth < n.scrollWidth - 4); }
     n.addEventListener("scroll", edge, { passive: true }); addEventListener("resize", edge); edge(); setTimeout(edge, 300);

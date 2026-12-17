@@ -456,6 +456,13 @@ body:not(.list) .grid:not(.list) .meta .lk{display:inline-flex}
 .dots{display:inline-flex;align-items:center;gap:4px;font-weight:500;font-size:11px;color:var(--muted)}
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--fg)}
 .dots span{margin-left:4px;font-variant-numeric:tabular-nums}
+
+/* ---- v4.3 ---- */
+body:not(.list) .grid:not(.list) .meta{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+body:not(.list) .grid:not(.list) .meta .shop{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:not(.list) .grid:not(.list) .meta .lk{align-self:flex-end;margin-top:2px}
+.item .media img{view-transition-name:pimg}
+::view-transition-group(pimg){animation-duration:.2s}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}.card:hover,.card:active{transform:none}}
 """
 
