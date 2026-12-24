@@ -1,0 +1,140 @@
+{
+ "date": "2026-12-25",
+ "fetched_at": "2026-12-25T06:10:49+09:00",
+ "source": "yahoo-watch",
+ "sample": false,
+ "genres": {
+  "watch": [
+   {
+    "rank": 1,
+    "code": "jan_4549995635232",
+    "label": "Apple AirPods Pro 3",
+    "name": "Apple AirPods Pro 第3世代 MFHP4J/A[ラッピング可] R-LOGI",
+    "price": 35629,
+    "url": "https://store.shopping.yahoo.co.jp/sokuteikiya/4549995635232.html",
+    "image": "https://item-shopping.c.yimg.jp/i/g/sokuteikiya_4549995635232",
+    "shop": "測定の森Yahoo!ショッピング店",
+    "offers": 26,
+    "point": 0,
+    "jan": "4549995635232"
+   },
+   {
+    "rank": 2,
+    "code": "jan_4549995519860",
+    "label": "Apple AirPods 4",
+    "name": "【新品未開封・保証未開始】APPLE AirPods 第4世代 MXP63J/A【送料無料】【日曜日以外即日発送】",
+    "price": 19480,
+    "url": "https://store.shopping.yahoo.co.jp/kaikyou/4549995519860.html",
+    "image": "https://item-shopping.c.yimg.jp/i/g/kaikyou_4549995519860",
+    "shop": "モバイル販売",
+    "offers": 18,
+    "point": 0,
+    "jan": "4549995519860"
+   },
+   {
+    "rank": 3,
+    "code": "jan_4549995519921",
+    "label": "Apple AirPods 4（アクティブノイズキャンセリング搭載）",
+    "name": "★国内正規品 新品未開封・保証未開始 Apple AirPods 4 アクティブノイズキャンセリング搭載モデル MXP93J/A ワイヤレスイヤホン",
+    "price": 20548,
+    "url": "https://store.shopping.yahoo.co.jp/jcka-mobile/4549995519921.html",
+    "image": "https://item-shopping.c.yimg.jp/i/g/jcka-mobile_4549995519921",
+    "shop": "ジェーシカモバイル",
+    "offers": 26,
+    "point": 0,
+    "jan": "4549995519921"
+   },
+   {
+    "rank": 4,
+    "code": "jan_4549995560077",
+    "label": "Apple iPad 11インチ（A16）Wi-Fi 128GB シルバー",
+    "name": "iPad 第11世代 11インチ Wi-Fi 128GB MD3Y4J/A [シルバー]",
+    "price": 79779,
+    "url": "https://store.shopping.yahoo.co.jp/live2/4549995560077.html",
+    "image": "https://item-shopping.c.yimg.jp/i/g/live2_4549995560077",
+    "shop": "らいぶshop2号店",
+    "offers": 14,
+    "point": 0,
+    "jan": "4549995560077"
+   },
+   {
+    "rank": 5,
+    "code": "jan_4549995707847",
+    "label": "Apple Watch SE 3 GPS 40mm",
+    "name": "Apple Watch SE 3（GPSモデル）- 40mm MJKY4J/A ミッドナイトアルミニウムケースとネイビーブルースポーツバンド-S/M",
+    "price": 38412,
+    "url": "https://store.shopping.yahoo.co.jp/light-hikari/4549995707847.html",
+    "image": "https://item-shopping.c.yimg.jp/i/g/light-hikari_4549995707847",
+    "shop": "らいぶshop",
+    "offers": 11,
+    "point": 0,
+    "jan": "4549995707847"
+   },
+   {
+    "rank": 6,
+    "code": "jan_4549995504460",
+    "label": "Apple Pencil Pro",
+    "name": "◆キャンペーン【新品未開封品（未使用）】 Apple Pencil Pro　MX2D3ZA/A　タッチペン・スタイラス Apple純正品",
+    "price": 19550,
+    "url": "https://store.shopping.yahoo.co.jp/mobax/ap-pen-pro-s.html",
+    "image": "https://item-shopping.c.yimg.jp/i/g/mobax_ap-pen-pro-s",
+    "shop": "モバックス",
+    "offers": 17,
+    "point": 0,
+    "jan": "4549995504460"
+   },
+   {
+    "rank": 7,
+    "code": "jan_4549995682199",
+    "label": "Apple AirTag（第2世代）1個",
+    "name": "『新品』Apple(アップル) AirTag (エアタグ) 第2世代 1パック [MFE94ZP/A] 未開封",
+    "price": 4980,
+    "url": "https://store.shopping.yahoo.co.jp/noahshoping/4549995682199.html",
+    "image": "https://item-shopping.c.yimg.jp/i/g/noahshoping_4549995682199",
+    "shop": "ノア商社Yahoo!店",
+    "offers": 4,
+    "point": 0,
+    "jan": "4549995682199"
+   },
+   {
+    "rank": 8,
+    "code": "jan_4549995682588",
+    "label": "Apple AirTag（第2世代）4個",
+    "name": "Apple AirTag 第2世代 4パック MFEA4ZP/A[ラッピング不可]",
+    "price": 16849,
+    "url": "https://store.shopping.yahoo.co.jp/sokuteikiya/4549995682588.html",
+    "image": "https://item-shopping.c.yimg.jp/i/g/sokuteikiya_4549995682588",
+    "shop": "測定の森Yahoo!ショッピング店",
+    "offers": 6,
+    "point": 0,
+    "jan": "4549995682588"
+   },
+   {
+    "rank": 9,
+    "code": "jan_4902370553024",
+    "label": "Nintendo Switch 2（日本語・国内専用）",
+    "name": "Nintendo Switch 2（日本語・国内専用）（ニンテンドースイッチ２本体）（ポスト投函便不可）【新品】",
+    "price": 58450,
+    "url": "https://store.shopping.yahoo.co.jp/1932/83000.html",
+    "image": "https://item-shopping.c.yimg.jp/i/g/1932_83000",
+    "shop": "一休さん 2号館",
+    "offers": 38,
+    "point": 0,
+    "jan": "4902370553024"
+   },
+   {
+    "rank": 10,
+    "code": "jan_4948872417419",
+    "label": "PlayStation 5 デジタル・エディション",
+    "name": "【新品】PlayStation 5 デジタル・エディション 日本語専用 CFI-2200B01 [825GB]【送料無料】【日曜日以外即日発送】",
+    "price": 60576,
+    "url": "https://store.shopping.yahoo.co.jp/kaikyou/4948872417419.html",
+    "image": "https://item-shopping.c.yimg.jp/i/g/kaikyou_4948872417419",
+    "shop": "モバイル販売",
+    "offers": 20,
+    "point": 0,
+    "jan": "4948872417419"
+   }
+  ]
+ }
+}
