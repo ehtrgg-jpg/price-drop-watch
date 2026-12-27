@@ -616,7 +616,7 @@ def mall_url(url: str) -> str:
 def amazon_url(it: dict) -> str:
     """Amazonの検索リンク。JANコードがあれば JAN、なければ商品名の先頭の語句で探す。
     Amazonの価格は取得・表示しない（APIなしでの掲載は規約違反）。"""
-    if not CTX["amazon_tag"]:
+    if not CTX["amazon_tag"]:  # 2026-12-27 から空（規約 第6条(y)(z) のため外した。CLAUDE.md 参照）
         return ""
     q = it.get("jan") or search_words(it.get("name", ""))
     if not q:
@@ -955,7 +955,7 @@ def item_page_body(h: dict, today: str, names: dict[str, str], it_today: dict | 
         f'<div class="btns"><a class="btn p" href="{escape(mall_url(it["url"]))}" target="_blank" rel="sponsored nofollow noopener">'
         f'{CTX["source"]["mall"]}で最新価格を見る</a>{amz}{fav}'
         f'<button class="btn s ico" type="button" data-share aria-label="共有">{ICON["share"]}</button>{favdata}</div>'
-        f'{"<p class=adn>Amazon・楽天へのボタンは紹介リンク（広告）です。両サイトの価格は当サイトでは表示していません。</p>" if amz else ""}{revlink}{note}'
+        f'{"<p class=adn>楽天へのボタンは紹介リンク（広告）です。楽天市場の価格は当サイトでは表示していません。</p>" if amz else ""}{revlink}{note}'
         + (f'<div class="verdict {kind}"><b>{escape(label)}'
            + (f'<span class="dots" role="img" aria-label="{min(len(obs), truedrop.MIN_DAYS)}/{truedrop.MIN_DAYS}日">'
               + "".join(f'<i{" class=on" if k < len(obs) else ""}></i>' for k in range(truedrop.MIN_DAYS))
@@ -1217,9 +1217,9 @@ def method_body(config: dict) -> str:
         '<li>前日より下がっていても、平常価格より高い商品は載せません（値上げしてから下げた「見せかけの値下げ」を除くため）。</li></ol>'
         '<p>判定は決まった計算だけで行い、人の手やAIによる選別はしていません。同じ記録からは、いつも同じ結果になります。</p>'
         '<h2>載せないもの</h2><ul>'
-        '<li>Amazon・楽天市場の価格は取得も表示もしていません。両サイトへのボタンは、同じ商品を探すための検索リンクです。</li>'
+        '<li>楽天市場の価格は取得も表示もしていません。楽天へのボタンは、同じ商品を探すための検索リンクです。</li>'
         '<li>レビューの本文は載せていません（件数と平均の評価だけ）。</li></ul>'
-        '<h2>広告について</h2><p>当サイトは、Yahoo!ショッピング・Amazon・楽天市場のアフィリエイトプログラムに参加しています。'
+        '<h2>広告について</h2><p>当サイトは、Yahoo!ショッピング・楽天市場のアフィリエイトプログラムに参加しています。'
         'リンク先で商品が購入されると、当サイトに紹介料が入ることがあります。紹介料の有無は、掲載する商品の選び方には影響しません。</p>'
         '<h2>運営について</h2><p>個人が運営している、非公式のサイトです。各通販サイトの運営会社とは関係ありません。'
         '価格・在庫・送料は変わることがあるため、購入の前に必ずリンク先でご確認ください。</p></div>'

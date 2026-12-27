@@ -3,7 +3,7 @@
   "site_description": "ネット通販の人気ランキング商品から、値下がりした商品と順位が急上昇した商品を毎日自動で検出します。",
   "base_url": "https://ehtrgg-jpg.github.io/price-drop-watch",
   "source": "yahoo",
-  "amazon_tag": "goodwill05-22",
+  "amazon_tag": "",
   "rakuten_id": "08c37564.d4898911.08c37565.702afce1",
   "adsense_client": "",
   "keep_days": 90,

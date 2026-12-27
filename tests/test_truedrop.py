@@ -131,6 +131,12 @@ class Links(unittest.TestCase):
         finally:
             build.CTX["vc_referral"] = old
 
+    def test_amazon_links_stay_off(self):
+        """Amazon のリンクは 2026-12-27 にオーナーが外すと決めた。設定に戻ったら公開を止める。"""
+        import json, pathlib
+        cfg = json.loads((pathlib.Path(__file__).resolve().parent.parent / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(cfg.get("amazon_tag", ""), "")
+
     def test_amazon_search_urls(self):
         old = build.CTX["amazon_tag"]
         build.CTX["amazon_tag"] = "tag-22"
